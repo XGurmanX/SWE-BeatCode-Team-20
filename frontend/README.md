@@ -1,0 +1,1 @@
+This is the monorepo for BeatCode. It currently includes the frontend, backend, and the docker compose to run the whole thing locally!
