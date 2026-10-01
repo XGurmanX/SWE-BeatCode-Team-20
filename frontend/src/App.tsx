@@ -10,11 +10,11 @@ function App() {
     <>
       <Navbar />
       <Routes>
-        <Route path="/" element={<Home />}/>
+        <Route path="/home" element={<Home />}/>
         <Route path="/explore" element={<Explore />}/>
         <Route path="/problems" element={<Problems />}/>
         <Route path="/Account" element={<Account />}/>
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<Navigate to="/home" replace />} />
       </Routes>
     </>
   ) 
