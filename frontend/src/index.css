@@ -8,6 +8,7 @@
   --color-muted: #8b92a5;     /* secondary text */
   --color-primary: #7c5cff;   /* brand accent */
   --color-primary-hover: #9479ff;
+  --color-success: #34d399;   /* completed / mastered */
 }
 
 body {
