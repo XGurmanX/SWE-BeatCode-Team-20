@@ -11,6 +11,7 @@ function Explore() {
             <div className="w-2/3">
                 <App onSelect={setSelectedLabel}/>
             </div>
+            <aside className="border-l-4 border-border ..."></aside>
             <div className="w-1/3">
                 <p className="p-2 text-text">Selected: {selectedLabel ?? 'nothing yet'}</p>
             </div>

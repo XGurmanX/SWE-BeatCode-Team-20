@@ -12,7 +12,7 @@ const pages = [
 function Navbar () {
 
     return (
-        <div className= "flex justify-between px-4 w-full h-16 py-2 border-4">
+        <div className= "flex justify-between px-4 w-full h-16 py-2 border-4 border-border">
             <div className="h-full w-auto">
                 <Logo />
             </div>

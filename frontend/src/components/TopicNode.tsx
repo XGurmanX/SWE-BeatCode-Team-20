@@ -1,5 +1,6 @@
 import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
-export type TopicNodeType = Node<{title: string; lessonsDone: number; lessonsTotal: number}, 'topic'>
+import type { Topic } from "../testData/reactFlowNodes";
+export type TopicNodeType = Node< Topic , 'topic'>
 
 export function TopicNode({data}: NodeProps<TopicNodeType>) {
     const { title, lessonsDone, lessonsTotal } = data
@@ -9,7 +10,7 @@ export function TopicNode({data}: NodeProps<TopicNodeType>) {
     let borderColor = 'border-primary'
     if (lessonsDone == 0) {
         barColor = 'bg-muted'
-        borderColor = "border-muted"
+        borderColor = "border-border-strong"
     } else if (lessonsDone >= lessonsTotal) {
         barColor = 'bg-success'
         borderColor = "border-success"

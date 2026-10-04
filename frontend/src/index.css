@@ -4,6 +4,7 @@
   --color-bg: #0f1117;        /* page background */
   --color-surface: #171a23;   /* raised things: navbar, cards */
   --color-border: #2a2f3d;    /* subtle dividers */
+  --color-border-strong: #3a4152;  /* card outlines, not-started state */
   --color-text: #e6e8ee;      /* main text */
   --color-muted: #8b92a5;     /* secondary text */
   --color-primary: #7c5cff;   /* brand accent */
