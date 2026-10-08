@@ -1,5 +1,8 @@
 services:
-  code-execution-engine:
-    build: ./backend
+  dispatcher:
+    build: ./dispatcher
+    environment:
+      LISTEN_ADDRESS: /data/dispatcher.sock
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
+      - ./dispatcher-data:/data

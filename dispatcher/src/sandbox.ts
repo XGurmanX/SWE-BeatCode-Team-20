@@ -18,19 +18,23 @@ interface LanguageExecutionData {
     runCommand: Command;
 }
 
+interface RunSandboxedResult {
+    exitCode: number | null;
+    stderr: string | null;
+    stdout: string | null;
+}
+
 const sandboxData: Record<Language, LanguageExecutionData> = {
     [Language.javascript]: {
-        "image": "nodea:24-alpine",
+        "image": "node:24-alpine",
         "filename": "main.js",
-        "setupCommands": [
-        ],
+        "setupCommands": [],
         "runCommand": ["node", "main.js"],
     },
     [Language.python]: {
         "image": "python:3.11-alpine",
         "filename": "main.py",
-        "setupCommands": [
-        ],
+        "setupCommands": [],
         "runCommand": ["python3", "main.py"],
     },
     [Language.c]: {
@@ -48,7 +52,7 @@ async function exec(
     container: Docker.Container,
     cmd: Command,
     opts?: Docker.ExecCreateOptions,
-) {
+): Promise<RunSandboxedResult> {
     const dockerExec = await container.exec({
         ...opts,
         AttachStderr: true,
@@ -67,19 +71,19 @@ async function exec(
 
     await streamPromises.finished(dockerExecStream);
 
-    const stderr = stderrStream.read();
-    const stdout = stdoutStream.read();
+    const stderr: Buffer | null = stderrStream.read();
+    const stdout: Buffer | null = stdoutStream.read();
 
     const dockerExecInfo = await dockerExec.inspect();
 
     return {
         exitCode: dockerExecInfo.ExitCode,
-        stderr: stderr?.toString(),
-        stdout: stdout?.toString(),
+        stderr: stderr?.toString() ?? null,
+        stdout: stdout?.toString() ?? null,
     };
 }
 
-async function runSandboxed(docker: Docker, sourceCode: string, language: Language) {
+async function runSandboxed(docker: Docker, sourceCode: string, language: Language): Promise<RunSandboxedResult> {
     const languageData = sandboxData[language];
     const containerSettings = {
         Image: languageData.image,
@@ -138,3 +142,7 @@ export {
     Language,
     runSandboxed,
 };
+
+export type {
+    RunSandboxedResult
+}

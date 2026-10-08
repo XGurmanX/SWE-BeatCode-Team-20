@@ -1,10 +1,10 @@
 {
-  "name": "backend",
+  "name": "dispatcher",
   "version": "1.0.0",
   "description": "",
   "author": "",
   "type": "module",
-  "main": "index.js",
+  "main": "main.ts",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "tsc && tsx src/main.ts",
