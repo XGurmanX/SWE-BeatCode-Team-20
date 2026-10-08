@@ -1,6 +1,6 @@
-import Docker from "dockerode";
 import http from "http";
-import { Language, runSandboxed, RunSandboxedResult } from "./sandbox";
+import { Language } from "./sandbox";
+import type { SandboxRunner, SandboxRunnerExecResult } from "./sandbox";
 
 const LISTEN_RETRY_TIMEOUT_MS = 5000;
 
@@ -30,15 +30,15 @@ function readPayload(req: http.IncomingMessage): Promise<string> {
 }
 
 class ApiServer {
-    private docker: Docker;
+    private runner: SandboxRunner;
     private listen_address: string | number;
     private server: http.Server;
 
-    constructor(docker: Docker, listen_address: string | number) {
-        this.docker = docker;
+    constructor(runner: SandboxRunner, listen_address: string | number) {
+        this.runner = runner;
         this.listen_address = listen_address;
         this.server = http.createServer(async (req, res) => {
-            if(req.url === "/run" && req.method === "PUT") {
+            if (req.url === "/run" && req.method === "PUT") {
                 this.handle_run(req, res);
             } else {
                 res.writeHead(404).end();
@@ -47,30 +47,30 @@ class ApiServer {
     }
 
     private async handle_run(req: http.IncomingMessage, res: http.ServerResponse) {
-        if(req.headers["content-type"] !== "application/json") {
+        if (req.headers["content-type"] !== "application/json") {
             res.writeHead(400).end();
             return;
         }
         const payload = await readPayload(req);
-        
+
         let parsed: unknown;
-        let result: RunSandboxedResult;
+        let result: SandboxRunnerExecResult;
         try {
             parsed = JSON.parse(payload);
-        } catch(e) {
+        } catch (e) {
             res.writeHead(400).end();
-            return;    
+            return;
         }
         if (!isApiRunSchema(parsed)) {
             res.writeHead(400).end();
             return;
         }
         try {
-            result = await runSandboxed(this.docker, parsed.sourceCode, parsed.language);
-        } catch(e) {
+            result = await this.runner.exec(parsed.sourceCode, parsed.language);
+        } catch (e) {
             console.error("Internal server error while trying to run sandboxed code", parsed, e);
             res.writeHead(500).end();
-            return;    
+            return;
         }
         res.writeHead(200, { "Content-Type": "application/json" });
         res.write(JSON.stringify(result));

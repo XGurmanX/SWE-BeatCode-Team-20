@@ -18,7 +18,7 @@ interface LanguageExecutionData {
     runCommand: Command;
 }
 
-interface RunSandboxedResult {
+interface SandboxRunnerExecResult {
     exitCode: number | null;
     stderr: string | null;
     stdout: string | null;
@@ -47,12 +47,12 @@ const sandboxData: Record<Language, LanguageExecutionData> = {
     },
 };
 
-async function exec(
+async function container_exec(
     docker: Docker,
     container: Docker.Container,
     cmd: Command,
     opts?: Docker.ExecCreateOptions,
-): Promise<RunSandboxedResult> {
+): Promise<SandboxRunnerExecResult> {
     const dockerExec = await container.exec({
         ...opts,
         AttachStderr: true,
@@ -83,66 +83,110 @@ async function exec(
     };
 }
 
-async function runSandboxed(docker: Docker, sourceCode: string, language: Language): Promise<RunSandboxedResult> {
-    const languageData = sandboxData[language];
-    const containerSettings = {
-        Image: languageData.image,
-        OpenStdin: false,
-        StdinOnce: false,
-        AttachStdin: false,
-        AttachStdout: true,
-        AttachStderr: true,
-        // Tty: true,
-        HostConfig: {
-            Runtime: "kata",
-        },
-    };
+class SandboxRunner {
+    private docker: Docker;
+    private maxConcurrentContainers: number;
 
-    let container: Docker.Container;
-    try {
-        container = await docker.createContainer(containerSettings);
-    } catch (e: any) {
-        if(e.statusCode !== 404 || e.reason !== "no such container") {
-            throw e;
+    private curRunningContainers: number = 0;
+    private execTriggerQueue: (() => void)[] = [];
+
+    constructor(docker: Docker, maxConcurrentContainers: number) {
+        this.docker = docker;
+        this.maxConcurrentContainers = maxConcurrentContainers;
+    }
+
+    private waitInQueue() {
+        return new Promise<void>((resolve) => {
+            if (this.curRunningContainers >= this.maxConcurrentContainers) {
+                this.execTriggerQueue.push(() => {
+                    this.curRunningContainers++;
+                    resolve();
+                });
+            } else {
+                this.curRunningContainers++;
+                resolve();
+            }
+        });
+    }
+
+    private async createContainer(containerSettings: Docker.ContainerCreateOptions): Promise<Docker.Container> {
+        let container: Docker.Container;
+        try {
+            container = await this.docker.createContainer(containerSettings);
+        } catch (e: any) {
+            if (e.statusCode !== 404 || e.reason !== "no such container" || containerSettings.Image === undefined) {
+                throw e;
+            }
+            await this.docker.pull(containerSettings.Image);
+            container = await this.docker.createContainer(containerSettings);
         }
-        await docker.pull(languageData.image);
-        container = await docker.createContainer(containerSettings);
+        await this.waitInQueue();
+        return container;
     }
 
-    await container.start();
-
-    const pack = tar.pack();
-    pack.entry({ name: languageData.filename }, sourceCode);
-    pack.finalize();
-
-    await exec(docker, container, ["mkdir", "/app"]);
-
-    const cwdOptions = {
-        WorkingDir: "/app",
-    };
-
-    // "any" typecast due to issue described here -> https://github.com/DefinitelyTyped/DefinitelyTyped/discussions/65542#discussioncomment-6071004
-    // In NodeJS it is fine to treat tar.Pack as a ReadableStream
-    await container.putArchive(pack as any, {
-        path: "/app",
-    });
-
-    for (const command of languageData.setupCommands) {
-        await exec(docker, container, command, cwdOptions);
+    private async removeContainer(container: Docker.Container) {
+        await container.stop();
+        await container.remove();
+        this.curRunningContainers--;
+        if (this.curRunningContainers < this.maxConcurrentContainers) {
+            const execTrigger = this.execTriggerQueue.shift();
+            if (execTrigger) {
+                execTrigger();
+            }
+        }
     }
-    const result = await exec(docker, container, languageData.runCommand, cwdOptions);
 
-    await container.stop();
-    await container.remove();
+    async exec(sourceCode: string, language: Language): Promise<SandboxRunnerExecResult> {
+        const languageData = sandboxData[language];
+        const containerSettings = {
+            Image: languageData.image,
+            OpenStdin: false,
+            StdinOnce: false,
+            AttachStdin: false,
+            AttachStdout: false,
+            AttachStderr: false,
+            Tty: false,
+            HostConfig: {
+                Runtime: "kata",
+            },
+        };
 
-    return result;
+        const container = await this.createContainer(containerSettings);
+
+        await container.start();
+
+        const pack = tar.pack();
+        pack.entry({ name: languageData.filename }, sourceCode);
+        pack.finalize();
+
+        await container_exec(this.docker, container, ["mkdir", "/app"]);
+
+        const cwdOptions = {
+            WorkingDir: "/app",
+        };
+
+        // "any" typecast due to issue described here -> https://github.com/DefinitelyTyped/DefinitelyTyped/discussions/65542#discussioncomment-6071004
+        // In NodeJS it is fine to treat tar.Pack as a ReadableStream
+        await container.putArchive(pack as any, {
+            path: "/app",
+        });
+
+        for (const command of languageData.setupCommands) {
+            await container_exec(this.docker, container, command, cwdOptions);
+        }
+        const result = await container_exec(this.docker, container, languageData.runCommand, cwdOptions);
+
+        this.removeContainer(container);
+
+        return result;
+    }
 }
 
 export {
     Language,
-    runSandboxed,
+    SandboxRunner,
 };
 
 export type {
-    RunSandboxedResult
+    SandboxRunnerExecResult
 }
