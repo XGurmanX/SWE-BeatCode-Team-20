@@ -3,7 +3,6 @@ import stream from "stream";
 import streamPromises from "stream/promises";
 import fs from 'node:fs/promises';
 import { join } from "path";
-import { tmpdir } from 'node:os';
 
 enum Language {
     "javascript" = "js",
@@ -12,6 +11,7 @@ enum Language {
 }
 
 const NANO_TO_UNIT_FACTOR = 10 ** 9;
+const SOURCE_ROOT = "/tmp/beatcode-dispatcher-source";
 const GUEST_WORKING_DIRECTORY = "/exec";
 
 type Command = string[];
@@ -145,7 +145,7 @@ class SandboxRunner {
         filename: string,
         sourceCode: string,
     ): Promise<string> {
-        const tempDir = await fs.mkdtemp(join(tmpdir(), "beatcode-container-"));
+        const tempDir = await fs.mkdtemp(join(SOURCE_ROOT, "beatcode-container-"));
         try {
             await fs.chmod(tempDir, 0o755); // User read-write, others readonly
             await fs.writeFile(

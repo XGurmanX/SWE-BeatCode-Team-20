@@ -5,4 +5,5 @@ services:
       LISTEN_ADDRESS: /data/dispatcher.sock
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
-      - ./dispatcher-data:/data
+      - /tmp/beatcode-dispatcher-data:/data
+      - /tmp/beatcode-dispatcher-source:/tmp/beatcode-dispatcher-source
