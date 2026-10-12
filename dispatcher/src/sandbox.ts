@@ -1,13 +1,18 @@
 import Docker from "dockerode";
 import stream from "stream";
 import streamPromises from "stream/promises";
-import tar from "tar-stream";
+import fs from 'node:fs/promises';
+import { join } from "path";
+import { tmpdir } from 'node:os';
 
 enum Language {
     "javascript" = "js",
     "python" = "py",
     "c" = "c",
 }
+
+const NANO_TO_UNIT_FACTOR = 10 ** 9;
+const GUEST_WORKING_DIRECTORY = "/exec";
 
 type Command = string[];
 
@@ -125,8 +130,7 @@ class SandboxRunner {
     }
 
     private async removeContainer(container: Docker.Container) {
-        await container.stop();
-        await container.remove();
+        await container.remove({ force: true });
         this.curRunningContainers--;
         if (this.curRunningContainers < this.maxConcurrentContainers) {
             const execTrigger = this.execTriggerQueue.shift();
@@ -136,9 +140,35 @@ class SandboxRunner {
         }
     }
 
+    async createSourceTmp(
+        filename: string,
+        sourceCode: string,
+    ): Promise<string> {
+        const tempDir = await fs.mkdtemp(join(tmpdir(), "beatcode-container-"));
+        try {
+            await fs.chmod(tempDir, 0o755); // User read-write, others readonly
+            await fs.writeFile(
+                join(tempDir, filename),
+                sourceCode,
+                {
+                    encoding: "utf8",
+                    mode: 0o444, // Readonly
+                    flag: "wx", // Write but fail if already exists
+                },
+            );
+            return tempDir;
+        } catch (error) {
+            await fs.rm(tempDir, { recursive: true, force: true });
+            throw error;
+        }
+    }
+
     async exec(sourceCode: string, language: Language): Promise<SandboxRunnerExecResult> {
         const languageData = sandboxData[language];
-        const containerSettings = {
+
+        const sourceFolder = await this.createSourceTmp(languageData.filename, sourceCode);
+
+        const containerSettings: Docker.ContainerCreateOptions = {
             Image: languageData.image,
             OpenStdin: false,
             StdinOnce: false,
@@ -146,39 +176,54 @@ class SandboxRunner {
             AttachStdout: false,
             AttachStderr: false,
             Tty: false,
+            NetworkDisabled: true,
             HostConfig: {
                 Runtime: "kata",
+                NanoCpus: NANO_TO_UNIT_FACTOR * 0.25, // 0.25 CPU
+                Memory: 1024 * 1024 * 256, // 256MiB
+                MemorySwap: 1024 * 1024 * 256, // No swap
+                PidsLimit: 128,
+                CapDrop: ["ALL"], // Drop all kernel capabilities
+                SecurityOpt: ["no-new-privileges:true"],
+                ReadonlyRootfs: true,
+                Binds: [
+                    `${sourceFolder}:${GUEST_WORKING_DIRECTORY}:ro`,
+                ],
+                NetworkMode: "none",
             },
         };
 
-        const container = await this.createContainer(containerSettings);
+        let container: Docker.Container | undefined;
 
-        await container.start();
+        try {
+            container = await this.createContainer(containerSettings);
 
-        const pack = tar.pack();
-        pack.entry({ name: languageData.filename }, sourceCode);
-        pack.finalize();
+            await container.start();
 
-        await container_exec(this.docker, container, ["mkdir", "/app"]);
+            const cwdOptions = {
+                WorkingDir: GUEST_WORKING_DIRECTORY,
+            };
 
-        const cwdOptions = {
-            WorkingDir: "/app",
-        };
+            for (const command of languageData.setupCommands) {
+                const result = await container_exec(this.docker, container, command, cwdOptions);
+                if (result.exitCode !== 0) {
+                    throw result.stderr;
+                }
+            }
+            return await container_exec(this.docker, container, languageData.runCommand, cwdOptions);
+        } finally {
+            const cleanupPromises = [];
+            if (container) {
+                cleanupPromises.push(this.removeContainer(container));
+            }
 
-        // "any" typecast due to issue described here -> https://github.com/DefinitelyTyped/DefinitelyTyped/discussions/65542#discussioncomment-6071004
-        // In NodeJS it is fine to treat tar.Pack as a ReadableStream
-        await container.putArchive(pack as any, {
-            path: "/app",
-        });
+            cleanupPromises.push(fs.rm(sourceFolder, {
+                recursive: true,
+                force: true,
+            }));
 
-        for (const command of languageData.setupCommands) {
-            await container_exec(this.docker, container, command, cwdOptions);
+            await Promise.allSettled(cleanupPromises);
         }
-        const result = await container_exec(this.docker, container, languageData.runCommand, cwdOptions);
-
-        this.removeContainer(container);
-
-        return result;
     }
 }
 
