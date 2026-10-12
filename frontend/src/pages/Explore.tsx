@@ -1,9 +1,11 @@
 import App from '../components/ReactFlow';
 import { useState } from 'react';
+import UnitOverview from '../components/unitOverview';
+
 
 function Explore() {
     const [selectedLabel, setSelectedLabel] = useState<string | null>(null)
-
+    console.log("selected:", selectedLabel);
 
     
     return (
@@ -13,7 +15,13 @@ function Explore() {
             </div>
             <aside className="border-l-4 border-border ..."></aside>
             <div className="w-1/3">
-                <p className="p-2 text-text">Selected: {selectedLabel ?? 'nothing yet'}</p>
+                 {selectedLabel ? (
+                <UnitOverview unitId={selectedLabel} />
+                ) : (
+                <div className="flex h-full items-center justify-center bg-surface">
+                    <p className="font-mono text-sm text-muted">Click a topic to see its lessons</p>
+                </div>
+                )}
             </div>
         </div>
     )

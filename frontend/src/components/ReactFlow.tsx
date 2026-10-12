@@ -31,7 +31,7 @@ export default function App({ onSelect }: AppProps) {
         colorMode="dark"
         minZoom={0.5}
         maxZoom={1.5}
-        onNodeClick={(_, node) => onSelect(String(node.data.title))}
+        onNodeClick={(_, node) => onSelect(String(node.data.id))}
         onInit={(flow) => {
           const startNode = layoutedNodes.find((n) => n.id === START_NODE_ID)
           if (!startNode) return
