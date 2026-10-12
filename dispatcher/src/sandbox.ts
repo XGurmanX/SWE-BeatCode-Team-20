@@ -29,6 +29,7 @@ interface SandboxRunnerExecResult {
     stdout: string | null;
 }
 
+// Execution configuration for each supported language.
 const sandboxData: Record<Language, LanguageExecutionData> = {
     [Language.javascript]: {
         "image": "node:24-alpine",
@@ -52,6 +53,19 @@ const sandboxData: Record<Language, LanguageExecutionData> = {
     },
 };
 
+/**
+ * Executes a command inside a running container and captures its output.
+ *
+ * Docker multiplexes stdout and stderr into a single stream when TTY is
+ * disabled, so demuxStream separates them into independent output streams.
+ *
+ * @param docker - Docker client used to demultiplex the execution stream.
+ * @param container - Running container in which to execute the command.
+ * @param cmd - Executable and arguments to run.
+ * @param opts - Additional Docker execution options.
+ * @returns The exit code and captured stdout and stderr.
+ * @throws If Docker fails to create, start, inspect, or stream the execution.
+ */
 async function containerExec(
     docker: Docker,
     container: Docker.Container,
@@ -88,18 +102,37 @@ async function containerExec(
     };
 }
 
+/**
+ * Manages isolated code execution using Docker containers running the Kata runtime.
+ *
+ * This allows the containers to run as Firecracker VMs, or other types of VM.
+ */
 class SandboxRunner {
     private docker: Docker;
     private maxConcurrentContainers: number;
 
+    // Number of containers currently holding execution slots.
     private curRunningContainers: number = 0;
+
+    // FIFO queue of callbacks waiting for an available execution slot.
     private execTriggerQueue: (() => void)[] = [];
 
+    /**
+     * Creates a sandbox runner with a concurrency limit.
+     *
+     * @param docker - Docker client used to manage containers.
+     * @param maxConcurrentContainers - Maximum number of reserved execution slots.
+     */
     constructor(docker: Docker, maxConcurrentContainers: number) {
         this.docker = docker;
         this.maxConcurrentContainers = maxConcurrentContainers;
     }
 
+    /**
+     * Reserves an execution slot, waiting if the concurrency limit is reached.
+     *
+     * @returns A promise that resolves when an execution slot is reserved.
+     */
     private waitInQueue() {
         return new Promise<void>((resolve) => {
             if (this.curRunningContainers >= this.maxConcurrentContainers) {
@@ -114,6 +147,15 @@ class SandboxRunner {
         });
     }
 
+    /**
+     * Creates a container, pulling its image if Docker reports it missing.
+     *
+     * Reserves an execution slot after the container has been created.
+     *
+     * @param containerSettings - Docker configuration for the new container.
+     * @returns The created container with an execution slot reserved.
+     * @throws If container creation or image pulling fails.
+     */
     private async createContainer(containerSettings: Docker.ContainerCreateOptions): Promise<Docker.Container> {
         let container: Docker.Container;
         try {
@@ -129,6 +171,13 @@ class SandboxRunner {
         return container;
     }
 
+    /**
+     * Removes a container and releases its execution slot.
+     *
+     * Wakes the next queued execution when a slot becomes available.
+     *
+     * @param container - Container to remove.
+     */
     private async removeContainer(container: Docker.Container) {
         const removalPromise = container.remove({ force: true });
         this.curRunningContainers--;
@@ -141,6 +190,14 @@ class SandboxRunner {
         await removalPromise;
     }
 
+    /**
+     * Writes source code to a new temporary directory.
+     *
+     * @param filename - Name of the source file to create.
+     * @param sourceCode - Source code to write.
+     * @returns The path of the newly created temporary directory.
+     * @throws If any I/O operations fail.
+     */
     async createSourceTmp(
         filename: string,
         sourceCode: string,
@@ -164,6 +221,16 @@ class SandboxRunner {
         }
     }
 
+    /**
+     * Executes source code in a Kata Docker container.
+     *
+     * The sourceCode is executed according to the sandboxData language definitions.
+     *
+     * @param sourceCode - Source code to execute.
+     * @param language - Language in which the source code is written.
+     * @returns The program's exit code, stdout, and stderr.
+     * @throws If setup, container execution, or other required operations fail.
+     */
     async exec(sourceCode: string, language: Language): Promise<SandboxRunnerExecResult> {
         const languageData = sandboxData[language];
 

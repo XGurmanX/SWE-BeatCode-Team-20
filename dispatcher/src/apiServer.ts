@@ -9,6 +9,12 @@ interface ApiRunSchema {
     language: Language;
 }
 
+/**
+ * Checks whether a value is an object that fits the shape of ApiRunSchema
+ *
+ * @param data - The object to check
+ * @returns Whether the value conforms to ApiRunSchema
+ */
 function isApiRunSchema(data: unknown): data is ApiRunSchema {
     if (typeof data !== "object" || data === null) {
         return false;
@@ -17,6 +23,15 @@ function isApiRunSchema(data: unknown): data is ApiRunSchema {
     return typeof obj.sourceCode === "string" && Object.values(Language).includes(obj.language);
 }
 
+/**
+ * Reads the request body into a UTF-8 string, rejecting bodies that exceed
+ * the specified byte limit.
+ *
+ * @param req - The incoming HTTP request.
+ * @param maxLength - Maximum allowed request body size in bytes.
+ * @returns A promise that resolves with the request body.
+ * @throws If reading the request fails or the body length exceeds the limit.
+ */
 async function readPayload(req: http.IncomingMessage, maxLength: number): Promise<string> {
     const chunks: Buffer[] = [];
     let length = 0;
@@ -34,11 +49,20 @@ async function readPayload(req: http.IncomingMessage, maxLength: number): Promis
     return Buffer.concat(chunks).toString("utf8");
 }
 
+/**
+ * Exposes an HTTP endpoint for executing code through a sandbox runner.
+ */
 class ApiServer {
     private runner: SandboxRunner;
     private listenAddress: string | number;
     private server: http.Server;
 
+    /**
+     * Creates an API server.
+     *
+     * @param runner - The sandbox runner used to execute submitted code.
+     * @param listenAddress - The port or socket path on which the server listens.
+     */
     constructor(runner: SandboxRunner, listenAddress: string | number) {
         this.runner = runner;
         this.listenAddress = listenAddress;
@@ -51,6 +75,14 @@ class ApiServer {
         });
     }
 
+    /**
+     * Handles code execution requests sent to `PUT /run`.
+     *
+     * Validates the request, executes the submitted code, and responds with the result as JSON.
+     *
+     * @param req - The incoming HTTP request.
+     * @param res - The HTTP response to send to the client.
+     */
     private async handleRun(req: http.IncomingMessage, res: http.ServerResponse) {
         const contentType = req.headers["content-type"];
         const mediaType = contentType?.split(";")[0].trim().toLowerCase();
@@ -99,6 +131,14 @@ class ApiServer {
         res.end();
     }
 
+    /**
+     * Starts listening for incoming HTTP requests.
+     *
+     * Retries after a delay if the requested address is already in use.
+     *
+     * @returns A promise that resolves when the server starts listening,
+     * or rejects if a non-retryable error occurs.
+     */
     start(): Promise<void> {
         return new Promise<void>((resolve, reject) => {
             const listeningListener = () => {
@@ -125,6 +165,13 @@ class ApiServer {
         });
     }
 
+    /**
+     * Stops the HTTP server from accepting new connections and waits for it to close.
+     *
+     * All current requests are handled before the server fully closes.
+     *
+     * @returns A promise that resolves when the server has fully closed.
+     */
     stop(): Promise<void> {
         return new Promise<void>((resolve, reject) => {
             this.server.once("close", (e) => {
