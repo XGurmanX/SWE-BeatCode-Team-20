@@ -17,41 +17,63 @@ function isApiRunSchema(data: unknown): data is ApiRunSchema {
     return typeof obj.sourceCode === "string" && Object.values(Language).includes(obj.language);
 }
 
-function readPayload(req: http.IncomingMessage): Promise<string> {
-    return new Promise((resolve) => {
-        let payload = "";
-        req.on("data", (chunk) => {
-            payload += chunk;
-        });
-        req.on("end", () => {
-            resolve(payload);
-        });
-    });
+async function readPayload(req: http.IncomingMessage, maxLength: number): Promise<string> {
+    const chunks: Buffer[] = [];
+    let length = 0;
+
+    for await (const chunk of req) {
+        length += chunk.length;
+
+        if (length > maxLength) {
+            throw new Error("Request body exceeds maximum length");
+        }
+
+        chunks.push(chunk);
+    }
+
+    return Buffer.concat(chunks).toString("utf8");
 }
 
 class ApiServer {
     private runner: SandboxRunner;
-    private listen_address: string | number;
+    private listenAddress: string | number;
     private server: http.Server;
 
-    constructor(runner: SandboxRunner, listen_address: string | number) {
+    constructor(runner: SandboxRunner, listenAddress: string | number) {
         this.runner = runner;
-        this.listen_address = listen_address;
+        this.listenAddress = listenAddress;
         this.server = http.createServer(async (req, res) => {
             if (req.url === "/run" && req.method === "PUT") {
-                this.handle_run(req, res);
+                this.handleRun(req, res);
             } else {
                 res.writeHead(404).end();
             }
         });
     }
 
-    private async handle_run(req: http.IncomingMessage, res: http.ServerResponse) {
-        if (req.headers["content-type"] !== "application/json") {
+    private async handleRun(req: http.IncomingMessage, res: http.ServerResponse) {
+        const contentType = req.headers["content-type"];
+        const mediaType = contentType?.split(";")[0].trim().toLowerCase();
+
+        if (mediaType !== "application/json") {
+            res.writeHead(415).end();
+            return;
+        }
+
+        let payload: string;
+        try {
+            payload = await readPayload(req, 1024 * 1024);
+        } catch (e) {
+            if (e instanceof Error &&
+                e.message === "Request body exceeds maximum length") {
+                res.writeHead(413).end();
+            } else {
+                res.writeHead(400).end();
+            }
+            console.error("Error reading request body", e);
             res.writeHead(400).end();
             return;
         }
-        const payload = await readPayload(req);
 
         let parsed: unknown;
         let result: SandboxRunnerExecResult;
@@ -91,7 +113,7 @@ class ApiServer {
                         this.server.close();
                         this.server.once("listening", listeningListener);
                         this.server.once('error', errorListener);
-                        this.server.listen(this.listen_address);
+                        this.server.listen(this.listenAddress);
                     }, LISTEN_RETRY_TIMEOUT_MS);
                 } else {
                     reject(e);
@@ -99,13 +121,16 @@ class ApiServer {
             };
             this.server.once("listening", listeningListener);
             this.server.once("error", errorListener);
-            this.server.listen(this.listen_address);
+            this.server.listen(this.listenAddress);
         });
     }
 
     stop(): Promise<void> {
-        return new Promise<void>((resolve) => {
-            this.server.once("close", () => {
+        return new Promise<void>((resolve, reject) => {
+            this.server.once("close", (e) => {
+                if (e) {
+                    reject(e);
+                }
                 resolve();
             });
             this.server.close();

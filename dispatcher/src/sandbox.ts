@@ -52,7 +52,7 @@ const sandboxData: Record<Language, LanguageExecutionData> = {
     },
 };
 
-async function container_exec(
+async function containerExec(
     docker: Docker,
     container: Docker.Container,
     cmd: Command,
@@ -206,12 +206,12 @@ class SandboxRunner {
             };
 
             for (const command of languageData.setupCommands) {
-                const result = await container_exec(this.docker, container, command, cwdOptions);
+                const result = await containerExec(this.docker, container, command, cwdOptions);
                 if (result.exitCode !== 0) {
                     throw result.stderr;
                 }
             }
-            return await container_exec(this.docker, container, languageData.runCommand, cwdOptions);
+            return await containerExec(this.docker, container, languageData.runCommand, cwdOptions);
         } finally {
             const cleanupPromises = [];
             if (container) {
