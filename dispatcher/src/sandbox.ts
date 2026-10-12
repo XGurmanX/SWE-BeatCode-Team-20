@@ -130,7 +130,7 @@ class SandboxRunner {
     }
 
     private async removeContainer(container: Docker.Container) {
-        await container.remove({ force: true });
+        const removalPromise = container.remove({ force: true });
         this.curRunningContainers--;
         if (this.curRunningContainers < this.maxConcurrentContainers) {
             const execTrigger = this.execTriggerQueue.shift();
@@ -138,6 +138,7 @@ class SandboxRunner {
                 execTrigger();
             }
         }
+        await removalPromise;
     }
 
     async createSourceTmp(
