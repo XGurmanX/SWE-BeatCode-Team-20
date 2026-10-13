@@ -17,20 +17,35 @@ const GUEST_BUILD_ROOT = "/build";
 
 type Command = string[];
 
-interface CommandWithWorkingDirectory {
-    workingDirectory: string;
-    command: string[];
-};
-
 interface LanguageExecutionData {
     image: string;
     filename: string;
     needsTmpfs?: boolean;
-    setupCommands?: CommandWithWorkingDirectory[];
-    runCommand: CommandWithWorkingDirectory;
+    setupCommands?: {
+        workingDirectory: string;
+        command: string[];
+        failureMessage: string;
+    }[];
+    runCommand: {
+        workingDirectory: string;
+        command: string[];
+    };
 }
 
-interface SandboxRunnerExecResult {
+interface SandboxRunnerExecResultSuccess {
+    status: "success";
+    output: ContainerExecResult;
+}
+
+interface SandboxRunnerExecResultError {
+    status: "buildError";
+    output: ContainerExecResult;
+    failureMessage: string;
+}
+
+type SandboxRunnerExecResult = SandboxRunnerExecResultSuccess | SandboxRunnerExecResultError;
+
+interface ContainerExecResult {
     exitCode: number | null;
     stderr: string | null;
     stdout: string | null;
@@ -62,6 +77,7 @@ const sandboxData: Record<Language, LanguageExecutionData> = {
             {
                 "workingDirectory": GUEST_BUILD_ROOT,
                 "command": ["gcc", "-o", "./main", join(GUEST_SOURCE_ROOT, "main.c")],
+                "failureMessage": "Failed to compile program",
             },
         ],
         "runCommand": {
@@ -89,7 +105,7 @@ async function containerExec(
     container: Docker.Container,
     cmd: Command,
     opts?: Docker.ExecCreateOptions,
-): Promise<SandboxRunnerExecResult> {
+): Promise<ContainerExecResult> {
     const dockerExec = await container.exec({
         ...opts,
         AttachStderr: true,
@@ -296,13 +312,20 @@ class SandboxRunner {
                 for (const command of languageData.setupCommands) {
                     const result = await containerExec(this.docker, container, command.command, { WorkingDir: command.workingDirectory });
                     if (result.exitCode !== 0) {
-                        throw result.stderr;
+                        return {
+                            "status": "buildError",
+                            "output": result,
+                            "failureMessage": command.failureMessage,
+                        };
                     }
                 }
             }
 
             const command = languageData.runCommand;
-            return await containerExec(this.docker, container, command.command, { WorkingDir: command.workingDirectory });
+            return {
+                "status": "success",
+                "output": await containerExec(this.docker, container, command.command, { WorkingDir: command.workingDirectory }),
+            };
         } finally {
             const cleanupPromises = [];
             if (container) {
