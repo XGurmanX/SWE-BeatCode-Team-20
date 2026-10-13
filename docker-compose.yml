@@ -1,4 +1,29 @@
+name: beatcode
+
 services:
+  db:
+    image: mysql:8
+    container_name: beatcode-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    ports:
+      - "3307:3306"
+    volumes:
+      - beatcode-data:/var/lib/mysql
+      - ./backend/db/init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+      
   dispatcher:
     build: ./dispatcher
     environment:
@@ -7,3 +32,6 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
       - /tmp/beatcode-dispatcher-data:/data
       - /tmp/beatcode-dispatcher-source:/tmp/beatcode-dispatcher-source
+
+volumes:
+  beatcode-data:
