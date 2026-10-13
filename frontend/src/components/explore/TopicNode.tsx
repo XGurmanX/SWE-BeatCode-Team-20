@@ -1,5 +1,5 @@
 import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
-import type { Topic } from "../testData/reactFlowNodes";
+import type { Topic } from "../../testData/reactFlowNodes";
 export type TopicNodeType = Node< Topic , 'topic'>
 
 export function TopicNode({data}: NodeProps<TopicNodeType>) {

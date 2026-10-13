@@ -2,8 +2,8 @@ import { useMemo, useRef } from 'react'
 import { Background, BackgroundVariant, Controls, ReactFlow, type Edge } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import { TopicNode, type TopicNodeType } from './TopicNode'
-import { layoutNodes, NODE_WIDTH } from './layout'
-import { prerequisites, topics } from '../testData/reactFlowNodes'
+import { layoutNodes, NODE_WIDTH } from '../layout'
+import { prerequisites, topics } from '../../testData/reactFlowNodes'
 
 const nodeTypes = { topic: TopicNode }
 
