@@ -1,0 +1,38 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg: #0f1117;        /* page background */
+  --color-surface: #171a23;   /* raised things: navbar, cards */
+  --color-border: #2a2f3d;    /* subtle dividers */
+  --color-border-strong: #3a4152;  /* card outlines, not-started state */
+  --color-text: #e6e8ee;      /* main text */
+  --color-muted: #8b92a5;     /* secondary text */
+  --color-primary: #7c5cff;   /* brand accent */
+  --color-primary-hover: #9479ff;
+  --color-success: #34d399;   /* completed / mastered */
+}
+
+body {
+  @apply bg-bg text-text;
+}
+
+@utility scrollbar-themed {
+  /* Firefox + modern Chrome/Edge */
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-strong) transparent;
+
+  /* Safari / older Chromium */
+  &::-webkit-scrollbar {
+    width: 8px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: var(--color-border-strong);
+    border-radius: 9999px;
+  }
+  &::-webkit-scrollbar-thumb:hover {
+    background: var(--color-muted);
+  }
+}
