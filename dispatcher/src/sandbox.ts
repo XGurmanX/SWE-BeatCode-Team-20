@@ -12,15 +12,22 @@ enum Language {
 
 const NANO_TO_UNIT_FACTOR = 10 ** 9;
 const SOURCE_ROOT = "/tmp/beatcode-dispatcher-source";
-const GUEST_WORKING_DIRECTORY = "/exec";
+const GUEST_SOURCE_ROOT = "/exec";
+const GUEST_BUILD_ROOT = "/build";
 
 type Command = string[];
+
+interface CommandWithWorkingDirectory {
+    workingDirectory: string;
+    command: string[];
+};
 
 interface LanguageExecutionData {
     image: string;
     filename: string;
-    setupCommands: Command[];
-    runCommand: Command;
+    needsTmpfs?: boolean;
+    setupCommands?: CommandWithWorkingDirectory[];
+    runCommand: CommandWithWorkingDirectory;
 }
 
 interface SandboxRunnerExecResult {
@@ -34,22 +41,33 @@ const sandboxData: Record<Language, LanguageExecutionData> = {
     [Language.javascript]: {
         "image": "node:24-alpine",
         "filename": "main.js",
-        "setupCommands": [],
-        "runCommand": ["node", "main.js"],
+        "runCommand": {
+            "workingDirectory": GUEST_SOURCE_ROOT,
+            "command": ["node", "main.js"],
+        },
     },
     [Language.python]: {
         "image": "python:3.11-alpine",
         "filename": "main.py",
-        "setupCommands": [],
-        "runCommand": ["python3", "main.py"],
+        "runCommand": {
+            "workingDirectory": GUEST_SOURCE_ROOT,
+            "command": ["python3", "main.py"],
+        },
     },
     [Language.c]: {
         "image": "gcc:16.2.0",
         "filename": "main.c",
+        "needsTmpfs": true,
         "setupCommands": [
-            ["gcc", "-o", "main", "main.c"],
+            {
+                "workingDirectory": GUEST_BUILD_ROOT,
+                "command": ["gcc", "-o", "./main", join(GUEST_SOURCE_ROOT, "main.c")],
+            },
         ],
-        "runCommand": ["./main"],
+        "runCommand": {
+            "workingDirectory": GUEST_BUILD_ROOT,
+            "command": ["./main"],
+        },
     },
 };
 
@@ -236,6 +254,11 @@ class SandboxRunner {
 
         const sourceFolder = await this.createSourceTmp(languageData.filename, sourceCode);
 
+        const tmpfs: Record<string, string> = {};
+        if (languageData.needsTmpfs ?? false) {
+            tmpfs[GUEST_BUILD_ROOT] = "rw,nosuid,nodev,exec,size=64m,mode=1777";
+        }
+
         const containerSettings: Docker.ContainerCreateOptions = {
             Image: languageData.image,
             OpenStdin: false,
@@ -255,8 +278,9 @@ class SandboxRunner {
                 SecurityOpt: ["no-new-privileges:true"],
                 ReadonlyRootfs: true,
                 Binds: [
-                    `${sourceFolder}:${GUEST_WORKING_DIRECTORY}:ro`,
+                    `${sourceFolder}:${GUEST_SOURCE_ROOT}:ro`,
                 ],
+                Tmpfs: tmpfs,
                 NetworkMode: "none",
             },
         };
@@ -268,17 +292,17 @@ class SandboxRunner {
 
             await container.start();
 
-            const cwdOptions = {
-                WorkingDir: GUEST_WORKING_DIRECTORY,
-            };
-
-            for (const command of languageData.setupCommands) {
-                const result = await containerExec(this.docker, container, command, cwdOptions);
-                if (result.exitCode !== 0) {
-                    throw result.stderr;
+            if (languageData.setupCommands !== undefined) {
+                for (const command of languageData.setupCommands) {
+                    const result = await containerExec(this.docker, container, command.command, { WorkingDir: command.workingDirectory });
+                    if (result.exitCode !== 0) {
+                        throw result.stderr;
+                    }
                 }
             }
-            return await containerExec(this.docker, container, languageData.runCommand, cwdOptions);
+
+            const command = languageData.runCommand;
+            return await containerExec(this.docker, container, command.command, { WorkingDir: command.workingDirectory });
         } finally {
             const cleanupPromises = [];
             if (container) {
