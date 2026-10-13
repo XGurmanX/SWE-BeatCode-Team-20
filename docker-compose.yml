@@ -23,6 +23,15 @@ services:
     volumes:
       - ./frontend:/app
       - /app/node_modules
+      
+  dispatcher:
+    build: ./dispatcher
+    environment:
+      LISTEN_ADDRESS: /data/dispatcher.sock
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /tmp/beatcode-dispatcher-data:/data
+      - /tmp/beatcode-dispatcher-source:/tmp/beatcode-dispatcher-source
 
 volumes:
   beatcode-data:
