@@ -1,0 +1,9 @@
+
+services:
+  beatcode-test:
+    image: nginx:alpine
+    restart: unless-stopped
+    ports:
+      - "8088:80"
+    volumes:
+      - ./test-site:/usr/share/nginx/html:ro
