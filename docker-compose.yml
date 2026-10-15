@@ -1,9 +1,8 @@
-
 services:
   beatcode-test:
-    image: nginx:alpine
+    build:
+      context: ./test-site
+      dockerfile: Dockerfile
     restart: unless-stopped
     ports:
       - "8088:80"
-    volumes:
-      - ./test-site:/usr/share/nginx/html:ro
