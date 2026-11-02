@@ -1,12 +1,13 @@
 import http from "http";
 import { Language } from "./sandbox";
-import type { SandboxRunner, SandboxRunnerExecResult } from "./sandbox";
+import type { QuestionId, SandboxRunner, SandboxRunnerExecResult } from "./sandbox";
 
 const LISTEN_RETRY_TIMEOUT_MS = 5000;
 
 interface ApiRunSchema {
     sourceCode: string;
     language: Language;
+    questionId: QuestionId;
 }
 
 /**
@@ -20,7 +21,9 @@ function isApiRunSchema(data: unknown): data is ApiRunSchema {
         return false;
     }
     const obj = data as ApiRunSchema;
-    return typeof obj.sourceCode === "string" && Object.values(Language).includes(obj.language);
+    return typeof obj.sourceCode === "string"
+        && typeof obj.questionId === "string"
+        && Object.values(Language).includes(obj.language);
 }
 
 /**
@@ -120,7 +123,7 @@ class ApiServer {
             return;
         }
         try {
-            result = await this.runner.exec(parsed.sourceCode, parsed.language);
+            result = await this.runner.exec(parsed.sourceCode, parsed.language, parsed.questionId);
         } catch (e) {
             console.error("Internal server error while trying to run sandboxed code", parsed, e);
             res.writeHead(500).end();

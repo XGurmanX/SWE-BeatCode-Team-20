@@ -4,6 +4,8 @@ import streamPromises from "stream/promises";
 import fs from 'node:fs/promises';
 import { join } from "path";
 
+import { testCases } from "./testCases";
+
 enum Language {
     "javascript" = "js",
     "python" = "py",
@@ -16,6 +18,36 @@ const GUEST_SOURCE_ROOT = "/exec";
 const GUEST_BUILD_ROOT = "/build";
 
 type Command = string[];
+type QuestionId = string;
+type CommandArgs = string[];
+
+interface TestCase {
+    testName: string;
+    commandArgs: CommandArgs;
+    expected: {
+        exitCode?: number;
+        stderr?: string;
+        stdout?: any;
+    };
+}
+
+interface TestCaseResultNoError {
+    status: "success" | "failure",
+    actual: {
+        exitCode?: number;
+        stderr?: string;
+        stdout?: string;
+        interpretedStdout: any;
+    },
+    expected: ContainerExecResult,
+}
+
+interface TestCaseResultError {
+    status: "error",
+    message: string,
+}
+
+type TestCaseResult = TestCaseResultNoError | TestCaseResultError;
 
 interface LanguageExecutionData {
     image: string;
@@ -23,32 +55,38 @@ interface LanguageExecutionData {
     needsTmpfs?: boolean;
     setupCommands?: {
         workingDirectory: string;
-        command: string[];
+        command: Command;
         failureMessage: string;
     }[];
     runCommand: {
         workingDirectory: string;
-        command: string[];
+        command: Command;
     };
 }
 
 interface SandboxRunnerExecResultSuccess {
     status: "success";
-    output: ContainerExecResult;
+    testCaseResults: TestCaseResult[];
 }
 
-interface SandboxRunnerExecResultError {
+interface SandboxRunnerExecResultQuestionIdError {
+    status: "unknownQuestionId";
+}
+
+interface SandboxRunnerExecResultBuildError {
     status: "buildError";
     output: ContainerExecResult;
     failureMessage: string;
 }
 
-type SandboxRunnerExecResult = SandboxRunnerExecResultSuccess | SandboxRunnerExecResultError;
+type SandboxRunnerExecResult = SandboxRunnerExecResultSuccess
+    | SandboxRunnerExecResultBuildError
+    | SandboxRunnerExecResultQuestionIdError;
 
 interface ContainerExecResult {
-    exitCode: number | null;
-    stderr: string | null;
-    stdout: string | null;
+    exitCode?: number;
+    stderr?: string;
+    stdout?: string;
 }
 
 // Execution configuration for each supported language.
@@ -85,6 +123,10 @@ const sandboxData: Record<Language, LanguageExecutionData> = {
             "command": ["./main"],
         },
     },
+};
+
+const defaultTestCaseInterpreter = (stdout: string) => {
+    return stdout.trim();
 };
 
 /**
@@ -130,9 +172,9 @@ async function containerExec(
     const dockerExecInfo = await dockerExec.inspect();
 
     return {
-        exitCode: dockerExecInfo.ExitCode,
-        stderr: stderr?.toString() ?? null,
-        stdout: stdout?.toString() ?? null,
+        exitCode: dockerExecInfo.ExitCode ?? undefined,
+        stderr: stderr?.toString(),
+        stdout: stdout?.toString(),
     };
 }
 
@@ -232,7 +274,7 @@ class SandboxRunner {
      * @returns The path of the newly created temporary directory.
      * @throws If any I/O operations fail.
      */
-    async createSourceTmp(
+    private async createSourceTmp(
         filename: string,
         sourceCode: string,
     ): Promise<string> {
@@ -262,11 +304,18 @@ class SandboxRunner {
      *
      * @param sourceCode - Source code to execute.
      * @param language - Language in which the source code is written.
+     * @param questionId - The ID of the question used to determine which test cases to run against.
      * @returns The program's exit code, stdout, and stderr.
      * @throws If setup, container execution, or other required operations fail.
      */
-    async exec(sourceCode: string, language: Language): Promise<SandboxRunnerExecResult> {
+    async exec(sourceCode: string, language: Language, questionId: string): Promise<SandboxRunnerExecResult> {
         const languageData = sandboxData[language];
+        const questionTestCases = testCases[questionId];
+        if (questionTestCases === undefined) {
+            return {
+                "status": "unknownQuestionId",
+            };
+        }
 
         const sourceFolder = await this.createSourceTmp(languageData.filename, sourceCode);
 
@@ -305,6 +354,7 @@ class SandboxRunner {
 
         try {
             container = await this.createContainer(containerSettings);
+            const defContainer = container;
 
             await container.start();
 
@@ -321,10 +371,52 @@ class SandboxRunner {
                 }
             }
 
-            const command = languageData.runCommand;
+            const testCasePromises = questionTestCases.cases.map(async testCase => {
+                const command = languageData.runCommand.command.concat(testCase.commandArgs);
+                return {
+                    expected: testCase.expected,
+                    actual: await containerExec(this.docker, defContainer, command, { WorkingDir: languageData.runCommand.workingDirectory }),
+                };
+            })
+
+            const testCaseResults: TestCaseResult[] = (await Promise.all(testCasePromises)).map(testCaseResults => {
+                const interpreter = questionTestCases.interpreter ?? defaultTestCaseInterpreter;
+                let interpretedStdout: any;
+                try {
+                    interpretedStdout = interpreter(testCaseResults.actual.stdout ?? "");
+                } catch {
+                    return {
+                        "status": "error",
+                        "message": "Failed to interpret stdout",
+                    }
+                }
+                const stdoutValid = (testCaseResults.expected.stdout ?? "") === (interpretedStdout ?? "");
+                const stderrValid = (testCaseResults.expected.stderr ?? "") === (testCaseResults.actual.stderr ?? "");
+                const exitCodeValid = (testCaseResults.expected.exitCode ?? 0) === (testCaseResults.actual.exitCode ?? 0);
+
+                const responseActual = {
+                    ...testCaseResults.actual,
+                    interpretedStdout,
+                };
+
+                if (stdoutValid && stderrValid && exitCodeValid) {
+                    return {
+                        "status": "success",
+                        "expected": testCaseResults.expected,
+                        "actual": responseActual,
+                    };
+                } else {
+                    return {
+                        "status": "failure",
+                        "expected": testCaseResults.expected,
+                        "actual": responseActual,
+                    }
+                }
+            });
+
             return {
-                "status": "success",
-                "output": await containerExec(this.docker, container, command.command, { WorkingDir: command.workingDirectory }),
+                status: "success",
+                testCaseResults,
             };
         } finally {
             const cleanupPromises = [];
@@ -348,5 +440,7 @@ export {
 };
 
 export type {
-    SandboxRunnerExecResult
+    SandboxRunnerExecResult,
+    QuestionId,
+    TestCase
 }

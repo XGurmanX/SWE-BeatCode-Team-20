@@ -15,3 +15,5 @@ The kata runtime needs to be added to docker's daemon.json (likely at `/etc/dock
   }
 }
 ```
+
+If the server complains that an image is missing, us `docker pull` to pull the image
