@@ -1,24 +1,175 @@
-import Editor from "@monaco-editor/react"
-import { useState } from "react"
+import Editor, { type BeforeMount, type EditorProps } from "@monaco-editor/react";
+import { useState } from "react";
+import ConsolePanel from "../../components/exercise/ConsolePanel";
+import ProblemExplanation from "../../components/exercise/Problemexplanation";
+import { mockAIOverview, mockProblem, mockResults, mockTestCases } from "../../testData/exerciseData";
+import type { AIOverview, ResultsTab, TestResult } from "../../testData/exerciseTypes";
+import { useVerticalSplit } from "../../components/exercise/useVerticalSplit";
+
+// Monaco theme. Colours live as CSS variables in index.css (:root, --editor-*).
+const EDITOR_THEME = "beatcode-dark";
+
+// Monaco colour key -> CSS variable that holds its hex value.
+const EDITOR_COLOR_VARS: Record<string, string> = {
+  "editor.background": "--editor-bg",
+  "editor.foreground": "--editor-fg",
+  "editor.lineHighlightBackground": "--editor-line-highlight",
+  "editor.lineHighlightBorder": "--editor-line-highlight-border",
+  "editorLineNumber.foreground": "--editor-line-number",
+  "editorLineNumber.activeForeground": "--editor-line-number-active",
+  "editorCursor.foreground": "--editor-cursor",
+  "editor.selectionBackground": "--editor-selection",
+  "editor.inactiveSelectionBackground": "--editor-selection-inactive",
+  "editorIndentGuide.background1": "--editor-indent-guide",
+  "editorIndentGuide.activeBackground1": "--editor-indent-guide-active",
+  "editorWidget.background": "--editor-widget-bg",
+  "editorWidget.border": "--editor-widget-border",
+  "editorSuggestWidget.selectedBackground": "--editor-suggest-selected",
+  "scrollbarSlider.background": "--editor-scrollbar",
+  "scrollbarSlider.hoverBackground": "--editor-scrollbar-hover",
+  "scrollbarSlider.activeBackground": "--editor-scrollbar-active",
+};
+
+const defineTheme: BeforeMount = (monaco) => {
+  const styles = getComputedStyle(document.documentElement);
+  const colors: Record<string, string> = {};
+  for (const [key, cssVar] of Object.entries(EDITOR_COLOR_VARS)) {
+    const value = styles.getPropertyValue(cssVar).trim();
+    if (value) colors[key] = value; // missing vars fall back to vs-dark
+  }
+
+  monaco.editor.defineTheme(EDITOR_THEME, {
+    base: "vs-dark",
+    inherit: true,
+    rules: [],
+    colors,
+  });
+};
+
+const EDITOR_OPTIONS: EditorProps["options"] = {
+  fontSize: 14,
+  fontFamily: "'JetBrains Mono', 'Fira Code', Consolas, monospace",
+  fontLigatures: true,
+  lineHeight: 22,
+  tabSize: 2,
+  minimap: { enabled: false },
+  scrollBeyondLastLine: false,
+  padding: { top: 12, bottom: 12 },
+  lineNumbersMinChars: 3,
+  renderLineHighlight: "line",
+  smoothScrolling: true,
+  cursorBlinking: "smooth",
+  cursorSmoothCaretAnimation: "on",
+  bracketPairColorization: { enabled: true },
+  guides: { indentation: true, bracketPairs: false },
+  overviewRulerLanes: 0,
+  overviewRulerBorder: false,
+  hideCursorInOverviewRuler: true,
+  scrollbar: { verticalScrollbarSize: 8, horizontalScrollbarSize: 8, useShadows: false },
+  fixedOverflowWidgets: true,
+  automaticLayout: true, // re-measure when the flex layout resizes
+};
+
 
 function Problem() {
-    const starterCode = ""
-    const [code, setCode] = useState(starterCode);
-    console.log(code)
-    return (
-        <div className="flex flex-row w-auto h-full">
-            <div className="w-1/3 h-full"></div>
-            <div className="w-2/3 h-full">
-                <Editor 
-                height="100%" 
-                defaultLanguage="javascript" 
-                defaultValue={starterCode}
-                theme="vs-dark"
-                onChange={(value) => setCode(value ?? "")}
-                />
+  const starterCode = "";
+  const [code, setCode] = useState(starterCode);
+
+  const [results, setResults] = useState<TestResult[] | null>(null);
+  const [isRunning, setIsRunning] = useState(false);
+  const [aiOverview, setAiOverview] = useState<AIOverview>({ status: "idle" });
+  const [activeTab, setActiveTab] = useState<ResultsTab>("testcases");
+  const { setContainer, topStyle, bottomStyle, handleProps } = useVerticalSplit({ initial: 2 / 3, min: 0.25, max: 0.85 });
+
+
+  // TODO: replace with the real run endpoint (POST `code`, get back TestResult[]).
+  const handleRun = () => {
+    setIsRunning(true);
+    setActiveTab("output");
+    setTimeout(() => {
+      setResults(mockResults);
+      setIsRunning(false);
+    }, 800);
+  };
+
+  // TODO: replace with the real AI overview endpoint.
+  const handleRequestAIOverview = () => {
+    setAiOverview({ status: "loading" });
+    setTimeout(() => setAiOverview(mockAIOverview), 1200);
+  };
+
+  return (
+    <div className="flex h-full gap-2 p-2">
+      <aside className="h-full w-1/3 min-w-80">
+        <ProblemExplanation problem={mockProblem} />
+      </aside>
+
+      <div ref={setContainer} className="flex w-2/3 min-w-0 flex-col">
+        {/* Editor: top pane (starts at 2/3, draggable) */}
+        <section style={topStyle} className="flex min-h-0 flex-col overflow-hidden rounded-lg border border-border bg-surface">
+          <div className="flex h-10 shrink-0 items-center justify-between border-b border-border px-4">
+            <div className="flex items-center gap-3">
+              <span className="text-sm font-medium text-muted">Code</span>
+              <span className="rounded border border-border bg-bg px-2 py-0.5 font-mono text-xs text-muted">
+                JavaScript
+              </span>
             </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setCode(starterCode)}
+                className="rounded-md px-3 py-1.5 text-sm text-muted transition-colors hover:bg-border/50 hover:text-text"
+              >
+                Reset
+              </button>
+              <button
+                type="button"
+                onClick={handleRun}
+                disabled={isRunning}
+                className="rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {isRunning ? "Running…" : "Run"}
+              </button>
+            </div>
+          </div>
+
+          <div className="min-h-0 flex-1">
+            <Editor
+              height="100%"
+              defaultLanguage="javascript"
+              value={code}
+              onChange={(value) => setCode(value ?? "")}
+              theme={EDITOR_THEME}
+              beforeMount={defineTheme}
+              options={EDITOR_OPTIONS}
+              loading={<div className="text-sm text-muted">Loading editor…</div>}
+            />
+          </div>
+        </section>
+
+        {/* Drag handle. Double-click to reset. */}
+        <div
+          {...handleProps}
+          className="group flex h-2 shrink-0 cursor-row-resize touch-none items-center justify-center"
+        >
+          <div className="h-0.5 w-10 rounded-full bg-border-strong transition-colors group-hover:w-16 group-hover:bg-primary group-active:bg-primary" />
         </div>
-    )
+
+        {/* Console: bottom pane */}
+        <section style={bottomStyle} className="min-h-0">
+          <ConsolePanel
+            testCases={mockTestCases}
+            results={results}
+            isRunning={isRunning}
+            aiOverview={aiOverview}
+            onRequestAIOverview={handleRequestAIOverview}
+            activeTab={activeTab}
+            onTabChange={setActiveTab}
+          />
+        </section>
+      </div>
+    </div>
+  );
 }
 
-export default Problem
+export default Problem;
