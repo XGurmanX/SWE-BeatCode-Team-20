@@ -33,8 +33,18 @@ services:
       - /tmp/beatcode-dispatcher-data:/data
       - /tmp/beatcode-dispatcher-source:/tmp/beatcode-dispatcher-source
 
+  auth:
+    build: ./backend/auth
+    restart: unless-stopped
+    environment:
+      AUTH0_DOMAIN: ${AUTH0_DOMAIN}
+      AUTH0_AUDIENCE: ${AUTH0_AUDIENCE}
+      PORT: 3000
+
   gateway:
     image: nginx:latest
+    depends_on:
+      - auth
     volumes:
     - ./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
     ports:
