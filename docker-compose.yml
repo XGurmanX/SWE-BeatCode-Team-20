@@ -58,7 +58,7 @@ services:
       LISTEN_ADDRESS: /data/dispatcher.sock
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
-      - /tmp/beatcode-dispatcher-data:/data
+      - dispatcher_data:/data
       - /tmp/beatcode-dispatcher-source:/tmp/beatcode-dispatcher-source
 
   # Authentication service
@@ -99,4 +99,5 @@ services:
       - "8089:80"
 
 volumes:
+  dispatcher_data:
   mysql_data:

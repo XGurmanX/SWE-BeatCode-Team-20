@@ -3,6 +3,9 @@ import stream from "stream";
 import streamPromises from "stream/promises";
 import fs from 'node:fs/promises';
 import { join } from "path";
+import { setTimeout } from "node:timers/promises";
+
+import { testCases } from "./testCases";
 
 enum Language {
     "javascript" = "js",
@@ -14,8 +17,39 @@ const NANO_TO_UNIT_FACTOR = 10 ** 9;
 const SOURCE_ROOT = "/tmp/beatcode-dispatcher-source";
 const GUEST_SOURCE_ROOT = "/exec";
 const GUEST_BUILD_ROOT = "/build";
+const EXEC_TIMEOUT = 5000;
 
 type Command = string[];
+type QuestionId = string;
+type CommandArgs = string[];
+
+interface TestCase {
+    testName: string;
+    commandArgs: CommandArgs;
+    expected: {
+        exitCode?: number;
+        stderr?: string;
+        stdout?: any;
+    };
+}
+
+interface TestCaseResultNoError {
+    status: "success" | "failure",
+    actual: {
+        exitCode?: number;
+        stderr?: string;
+        stdout?: string;
+        interpretedStdout: any;
+    },
+    expected: ContainerExecResult,
+}
+
+interface TestCaseResultError {
+    status: "error",
+    message: string,
+}
+
+type TestCaseResult = TestCaseResultNoError | TestCaseResultError;
 
 interface LanguageExecutionData {
     image: string;
@@ -23,32 +57,38 @@ interface LanguageExecutionData {
     needsTmpfs?: boolean;
     setupCommands?: {
         workingDirectory: string;
-        command: string[];
+        command: Command;
         failureMessage: string;
     }[];
     runCommand: {
         workingDirectory: string;
-        command: string[];
+        command: Command;
     };
 }
 
 interface SandboxRunnerExecResultSuccess {
     status: "success";
-    output: ContainerExecResult;
+    testCaseResults: TestCaseResult[];
 }
 
-interface SandboxRunnerExecResultError {
+interface SandboxRunnerExecResultGenericError {
+    status: "unknownQuestionId" | "executionTimeout";
+}
+
+interface SandboxRunnerExecResultBuildError {
     status: "buildError";
     output: ContainerExecResult;
     failureMessage: string;
 }
 
-type SandboxRunnerExecResult = SandboxRunnerExecResultSuccess | SandboxRunnerExecResultError;
+type SandboxRunnerExecResult = SandboxRunnerExecResultSuccess
+    | SandboxRunnerExecResultBuildError
+    | SandboxRunnerExecResultGenericError;
 
 interface ContainerExecResult {
-    exitCode: number | null;
-    stderr: string | null;
-    stdout: string | null;
+    exitCode?: number;
+    stderr?: string;
+    stdout?: string;
 }
 
 // Execution configuration for each supported language.
@@ -87,54 +127,9 @@ const sandboxData: Record<Language, LanguageExecutionData> = {
     },
 };
 
-/**
- * Executes a command inside a running container and captures its output.
- *
- * Docker multiplexes stdout and stderr into a single stream when TTY is
- * disabled, so demuxStream separates them into independent output streams.
- *
- * @param docker - Docker client used to demultiplex the execution stream.
- * @param container - Running container in which to execute the command.
- * @param cmd - Executable and arguments to run.
- * @param opts - Additional Docker execution options.
- * @returns The exit code and captured stdout and stderr.
- * @throws If Docker fails to create, start, inspect, or stream the execution.
- */
-async function containerExec(
-    docker: Docker,
-    container: Docker.Container,
-    cmd: Command,
-    opts?: Docker.ExecCreateOptions,
-): Promise<ContainerExecResult> {
-    const dockerExec = await container.exec({
-        ...opts,
-        AttachStderr: true,
-        AttachStdout: true,
-        Cmd: cmd,
-    });
-
-    const dockerExecStream = await dockerExec.start({});
-
-    const stdoutStream = new stream.PassThrough();
-    const stderrStream = new stream.PassThrough();
-
-    docker.modem.demuxStream(dockerExecStream, stdoutStream, stderrStream);
-
-    dockerExecStream.resume();
-
-    await streamPromises.finished(dockerExecStream);
-
-    const stderr: Buffer | null = stderrStream.read();
-    const stdout: Buffer | null = stdoutStream.read();
-
-    const dockerExecInfo = await dockerExec.inspect();
-
-    return {
-        exitCode: dockerExecInfo.ExitCode,
-        stderr: stderr?.toString() ?? null,
-        stdout: stdout?.toString() ?? null,
-    };
-}
+const defaultTestCaseInterpreter = (stdout: string) => {
+    return stdout.trim();
+};
 
 /**
  * Manages isolated code execution using Docker containers running the Kata runtime.
@@ -232,7 +227,7 @@ class SandboxRunner {
      * @returns The path of the newly created temporary directory.
      * @throws If any I/O operations fail.
      */
-    async createSourceTmp(
+    private async createSourceTmp(
         filename: string,
         sourceCode: string,
     ): Promise<string> {
@@ -256,17 +251,100 @@ class SandboxRunner {
     }
 
     /**
+     * Executes a command inside a running container and captures its output.
+     *
+     * Docker multiplexes stdout and stderr into a single stream when TTY is
+     * disabled, so demuxStream separates them into independent output streams.
+     *
+     * @param container - Running container in which to execute the command.
+     * @param cmd - Executable and arguments to run.
+     * @param opts - Additional Docker execution options.
+     * @returns The exit code and captured stdout and stderr.
+     * @throws If Docker fails to create, start, inspect, or stream the execution.
+     */
+    private async containerExec(
+        container: Docker.Container,
+        cmd: Command,
+        opts?: Docker.ExecCreateOptions,
+    ): Promise<ContainerExecResult> {
+        const dockerExec = await container.exec({
+            ...opts,
+            AttachStderr: true,
+            AttachStdout: true,
+            Cmd: cmd,
+        });
+
+        const dockerExecStream = await dockerExec.start({});
+
+        const stdoutStream = new stream.PassThrough();
+        const stderrStream = new stream.PassThrough();
+
+        this.docker.modem.demuxStream(dockerExecStream, stdoutStream, stderrStream);
+
+        dockerExecStream.resume();
+
+        await streamPromises.finished(dockerExecStream);
+
+        const stderr: Buffer | null = stderrStream.read();
+        const stdout: Buffer | null = stdoutStream.read();
+
+        const dockerExecInfo = await dockerExec.inspect();
+
+        return {
+            exitCode: dockerExecInfo.ExitCode ?? undefined,
+            stderr: stderr?.toString(),
+            stdout: stdout?.toString(),
+        };
+    }
+
+    /**
+     * Executes a command inside a running container and captures its output.
+     *
+     * Has a maximum execution time, after which it will return undefined.
+     *
+     * @param timeoutMs - The maximum time in milliseconds allowed to execute.
+     * @param container - Running container in which to execute the command.
+     * @param cmd - Executable and arguments to run.
+     * @param opts - Additional Docker execution options.
+     * @returns The exit code and captured stdout and stderr, or undefined.
+     * @throws If Docker fails to create, start, inspect, or stream the execution.
+     */
+    private async containerExecTimeout(
+        timeoutMs: number,
+        container: Docker.Container,
+        cmd: Command,
+        opts?: Docker.ExecCreateOptions,
+    ): Promise<ContainerExecResult | undefined> {
+        const resolved = await Promise.race([
+            this.containerExec(container, cmd, opts),
+            setTimeout(timeoutMs),
+        ]);
+        if (resolved === undefined) {
+            return undefined;
+        }
+
+        return resolved;
+    }
+
+    /**
      * Executes source code in a Kata Docker container.
      *
      * The sourceCode is executed according to the sandboxData language definitions.
      *
      * @param sourceCode - Source code to execute.
      * @param language - Language in which the source code is written.
+     * @param questionId - The ID of the question used to determine which test cases to run against.
      * @returns The program's exit code, stdout, and stderr.
      * @throws If setup, container execution, or other required operations fail.
      */
-    async exec(sourceCode: string, language: Language): Promise<SandboxRunnerExecResult> {
+    async exec(sourceCode: string, language: Language, questionId: string): Promise<SandboxRunnerExecResult> {
         const languageData = sandboxData[language];
+        const questionTestCases = testCases[questionId];
+        if (questionTestCases === undefined) {
+            return {
+                "status": "unknownQuestionId",
+            };
+        }
 
         const sourceFolder = await this.createSourceTmp(languageData.filename, sourceCode);
 
@@ -305,12 +383,18 @@ class SandboxRunner {
 
         try {
             container = await this.createContainer(containerSettings);
+            const defContainer = container;
 
             await container.start();
 
             if (languageData.setupCommands !== undefined) {
                 for (const command of languageData.setupCommands) {
-                    const result = await containerExec(this.docker, container, command.command, { WorkingDir: command.workingDirectory });
+                    const result = await this.containerExecTimeout(EXEC_TIMEOUT, container, command.command, { WorkingDir: command.workingDirectory });
+                    if (result === undefined) {
+                        return {
+                            status: "executionTimeout",
+                        }
+                    }
                     if (result.exitCode !== 0) {
                         return {
                             "status": "buildError",
@@ -321,10 +405,64 @@ class SandboxRunner {
                 }
             }
 
-            const command = languageData.runCommand;
+            const testCaseExecs = await Promise.all(questionTestCases.cases.map(async testCase => {
+                const command = languageData.runCommand.command.concat(testCase.commandArgs);
+                return {
+                    expected: testCase.expected,
+                    actual: await this.containerExecTimeout(EXEC_TIMEOUT, defContainer, command, { WorkingDir: languageData.runCommand.workingDirectory }),
+                };
+            }));
+
+            function hasActual(
+                test: typeof testCaseExecs[0]
+            ): test is typeof testCaseExecs[0] & { actual: ContainerExecResult } {
+                return test.actual !== undefined;
+            }
+
+            if (!testCaseExecs.every(hasActual)) {
+                return {
+                    status: "executionTimeout",
+                }
+            }
+
+            const testCaseResults: TestCaseResult[] = testCaseExecs.map(testCaseResults => {
+                const interpreter = questionTestCases.interpreter ?? defaultTestCaseInterpreter;
+                let interpretedStdout: any;
+                try {
+                    interpretedStdout = interpreter(testCaseResults.actual.stdout ?? "");
+                } catch {
+                    return {
+                        "status": "error",
+                        "message": "Failed to interpret stdout",
+                    }
+                }
+                const stdoutValid = (testCaseResults.expected.stdout ?? "") === (interpretedStdout ?? "");
+                const stderrValid = (testCaseResults.expected.stderr ?? "") === (testCaseResults.actual.stderr ?? "");
+                const exitCodeValid = (testCaseResults.expected.exitCode ?? 0) === (testCaseResults.actual.exitCode ?? 0);
+
+                const responseActual = {
+                    ...testCaseResults.actual,
+                    interpretedStdout,
+                };
+
+                if (stdoutValid && stderrValid && exitCodeValid) {
+                    return {
+                        "status": "success",
+                        "expected": testCaseResults.expected,
+                        "actual": responseActual,
+                    };
+                } else {
+                    return {
+                        "status": "failure",
+                        "expected": testCaseResults.expected,
+                        "actual": responseActual,
+                    }
+                }
+            });
+
             return {
-                "status": "success",
-                "output": await containerExec(this.docker, container, command.command, { WorkingDir: command.workingDirectory }),
+                status: "success",
+                testCaseResults,
             };
         } finally {
             const cleanupPromises = [];
@@ -348,5 +486,7 @@ export {
 };
 
 export type {
-    SandboxRunnerExecResult
+    SandboxRunnerExecResult,
+    QuestionId,
+    TestCase
 }
