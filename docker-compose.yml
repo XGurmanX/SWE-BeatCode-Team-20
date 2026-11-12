@@ -55,10 +55,11 @@ services:
     build: ./dispatcher
     restart: unless-stopped
     environment:
-      LISTEN_ADDRESS: /data/dispatcher.sock
+      LISTEN_ADDRESS: 127.0.0.1:2000
+    ports:
+    - "2000:2000"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
-      - dispatcher_data:/data
       - /tmp/beatcode-dispatcher-source:/tmp/beatcode-dispatcher-source
 
   # Authentication service
@@ -93,11 +94,11 @@ services:
     depends_on:
       - auth
       - backend
+      - dispatcher
     volumes:
       - ./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
     ports:
       - "8089:80"
 
 volumes:
-  dispatcher_data:
   mysql_data:
