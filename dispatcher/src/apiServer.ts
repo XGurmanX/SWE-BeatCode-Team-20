@@ -1,7 +1,8 @@
 import http from "http";
 import { testCases } from "./testCases";
-import { Language } from "./sandbox";
-import type { QuestionId, SandboxRunner } from "./sandbox";
+import { Language } from "./sandboxTypes";
+import type { QuestionId } from "./sandboxTypes";
+import type { SandboxRunner } from "./sandbox";
 
 /**
  * Checks whether an object has only the keys provided in keys.

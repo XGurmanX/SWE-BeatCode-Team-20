@@ -1,4 +1,4 @@
-import { CommandArgs, QuestionId } from "./sandbox";
+import { CommandArgs, QuestionId } from "./sandboxTypes";
 
 const TEST_CASE_FLOAT_ACCURACY = 10 ** 5;
 const IS_SECRET_DEFAULT = false;
