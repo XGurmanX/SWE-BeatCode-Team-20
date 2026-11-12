@@ -1,5 +1,5 @@
 import Editor, { type BeforeMount, type EditorProps } from "@monaco-editor/react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import ConsolePanel from "../../components/exercise/ConsolePanel";
 import ProblemExplanation from "../../components/exercise/ProblemExplanation";
 import { mockAIOverview, mockProblem, mockResults, mockTestCases } from "../../testData/exerciseData";
@@ -94,7 +94,7 @@ function Problem() {
       const questionId = "stringConcatenation"; // hard-coded for now
 
       const data = await apiFetch<SandboxRunnerExecResult>("/dispatcher/run", {
-        method: "POST", // match your backend route
+        method: "PUT",
         body: {
           questionId,
           language: "js",

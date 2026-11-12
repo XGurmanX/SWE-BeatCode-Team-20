@@ -51,11 +51,12 @@ services:
       - gateway
 
   # VM dispatcher
+  # http://dispatcher
   dispatcher:
     build: ./dispatcher
     restart: unless-stopped
     environment:
-      LISTEN_ADDRESS: 127.0.0.1:2000
+      LISTEN_PORT: "2000"
     ports:
     - "2000:2000"
     volumes:
