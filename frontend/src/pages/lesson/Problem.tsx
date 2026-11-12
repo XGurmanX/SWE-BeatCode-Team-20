@@ -1,10 +1,12 @@
 import Editor, { type BeforeMount, type EditorProps } from "@monaco-editor/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import ConsolePanel from "../../components/exercise/ConsolePanel";
 import ProblemExplanation from "../../components/exercise/ProblemExplanation";
 import { mockAIOverview, mockProblem, mockResults, mockTestCases } from "../../testData/exerciseData";
 import type { AIOverview, ResultsTab, TestResult } from "../../testData/exerciseTypes";
 import { useVerticalSplit } from "../../components/exercise/useVerticalSplit";
+import { apiFetch } from "../../scripts/apiFetch"
+import type { SandboxRunnerExecResult } from "../../testData/dispatcherAPITypes";
 
 // Monaco theme. Colours live as CSS variables in index.css (:root, --editor-*).
 const EDITOR_THEME = "beatcode-dark";
@@ -83,13 +85,30 @@ function Problem() {
 
 
   // TODO: replace with the real run endpoint (POST `code`, get back TestResult[]).
-  const handleRun = () => {
+  const handleRun = async () => {
     setIsRunning(true);
     setActiveTab("output");
-    setTimeout(() => {
-      setResults(mockResults);
+   
+    //hard coded for now
+    try {
+      const questionId = "stringConcatenation"; // hard-coded for now
+
+      const data = await apiFetch<SandboxRunnerExecResult>("/dispatcher/run", {
+        method: "POST", // match your backend route
+        body: {
+          questionId,
+          language: "js",
+          sourceCode: code, // the user's current editor code
+        },
+      });
+
+      console.log(data);
+      setResults(mockResults); // TODO: map `data` into results
+    } catch (err) {
+      console.error("Run failed:", err);
+    } finally {
       setIsRunning(false);
-    }, 800);
+    }
   };
 
   // TODO: replace with the real AI overview endpoint.
