@@ -3,6 +3,18 @@ import { testCases } from "./testCases";
 import { Language } from "./sandbox";
 import type { QuestionId, SandboxRunner } from "./sandbox";
 
+/**
+ * Checks whether an object has only the keys provided in keys.
+ * Does not check that all the keys exist.
+ *
+ * @param obj - The object to check.
+ * @param keys - The only keys that do not make the function return false.
+ * @returns Whether the obj contains only the provided keys.
+ */
+function onlyContainsKeys(obj: Object, keys: string[]): boolean {
+    return !Object.keys(obj).some(key => !keys.includes(key));
+}
+
 interface CodeExecutionSchema {
     sourceCode: string;
     language: Language;
@@ -10,19 +22,21 @@ interface CodeExecutionSchema {
 }
 
 /**
- * Checks whether a value is an object that fits the shape of ApiRunSchema
+ * Checks whether a value is an object that fits the shape of ApiRunSchema.
  *
- * @param data - The object to check
- * @returns Whether the value conforms to ApiRunSchema
+ * @param data - The object to check.
+ * @returns Whether the value conforms to ApiRunSchema.
  */
 function isCodeExecutionSchema(data: unknown): data is CodeExecutionSchema {
     if (typeof data !== "object" || data === null) {
         return false;
     }
     const obj = data as CodeExecutionSchema;
+
     return typeof obj.sourceCode === "string"
         && typeof obj.questionId === "string"
-        && Object.values(Language).includes(obj.language);
+        && Object.values(Language).includes(obj.language)
+        && onlyContainsKeys(obj, ["sourceCode", "questionId", "language"]);
 }
 
 interface GetTestCasesSchema {
@@ -30,17 +44,18 @@ interface GetTestCasesSchema {
 }
 
 /**
- * Checks whether a value is an object that fits the shape of GetTestCasesSchema
+ * Checks whether a value is an object that fits the shape of GetTestCasesSchema.
  *
- * @param data - The object to check
- * @returns Whether the value conforms to GetTestCasesSchema
+ * @param data - The object to check.
+ * @returns Whether the value conforms to GetTestCasesSchema.
  */
 function isGetTestCasesSchema(data: unknown): data is GetTestCasesSchema {
     if (typeof data !== "object" || data === null) {
         return false;
     }
     const obj = data as GetTestCasesSchema;
-    return typeof obj.questionId === "string";
+    return typeof obj.questionId === "string"
+        && onlyContainsKeys(obj, ["questionId"]);
 }
 
 /**
