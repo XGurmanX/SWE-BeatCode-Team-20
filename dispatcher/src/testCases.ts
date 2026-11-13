@@ -25,6 +25,7 @@ const testCases: Record<QuestionId, {
                 expected: {
                     stdout: "aasfv\\!newn",
                 },
+                isSecret: true,
             },
         ],
     },
@@ -51,6 +52,7 @@ const testCases: Record<QuestionId, {
                 expected: {
                     stdout: 23.08679,
                 },
+                isSecret: true,
             },
         ],
     },
