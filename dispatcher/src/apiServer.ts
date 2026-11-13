@@ -215,7 +215,7 @@ class ApiServer {
             return;
         }
 
-        const publicTestCases = testCases[data.questionId].cases.filter(testCase => testCase.isSecret !== true);
+        const publicTestCases = testCases[data.questionId].cases.filter(testCase => !testCase.isSecret);
 
         res.writeHead(200, { "Content-Type": "application/json" }).write(JSON.stringify(publicTestCases));
         res.end();

@@ -23,18 +23,6 @@ type Command = string[];
 type QuestionId = string;
 type CommandArgs = string[];
 
-interface TestCase {
-    testName: string;
-    commandArgs: CommandArgs;
-    isSecret?: boolean;
-    expected: {
-        exitCode?: number;
-        stderr?: string;
-        stdout?: any;
-    };
-    isSubmissionOnly?: boolean;
-}
-
 interface TestCaseResultNoError {
     status: "pass" | "fail",
     input: CommandArgs;
@@ -349,7 +337,7 @@ class SandboxRunner {
         const interpreter = testCases[questionId].interpreter ?? defaultTestCaseInterpreter;
         let questionTestCases = testCases[questionId].cases;
         if (!isSubmission) {
-            questionTestCases = questionTestCases.filter(testCase => testCase.isSubmissionOnly === false);
+            questionTestCases = questionTestCases.filter(testCase => !testCase.isSubmissionOnly);
         }
 
         const sourceFolder = await this.createSourceTmp(languageData.filename, sourceCode);
@@ -437,7 +425,7 @@ class SandboxRunner {
             }[] = testCaseExecs.map(testCaseResults => {
                 const expected = testCaseResults.testCase.expected;
                 const actual = testCaseResults.actual;
-                const isSecret = testCaseResults.testCase.isSecret ?? false;
+                const isSecret = testCaseResults.testCase.isSecret;
 
                 let interpretedStdout: TestCaseResultNoError["actual"]["interpretedStdout"];
                 try {
@@ -515,5 +503,5 @@ export {
 export type {
     SandboxRunnerExecResult,
     QuestionId,
-    TestCase
+    CommandArgs,
 }
