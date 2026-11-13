@@ -32,6 +32,7 @@ interface TestCase {
         stderr?: string;
         stdout?: any;
     };
+    isSubmissionOnly?: boolean;
 }
 
 interface TestCaseResultNoError {
@@ -338,13 +339,17 @@ class SandboxRunner {
      * @returns The program's exit code, stdout, and stderr.
      * @throws If setup, container execution, or other required operations fail.
      */
-    async exec(sourceCode: string, language: Language, questionId: string): Promise<SandboxRunnerExecResult> {
+    async exec(sourceCode: string, language: Language, questionId: string, isSubmission: boolean): Promise<SandboxRunnerExecResult> {
         const languageData = sandboxData[language];
-        const questionTestCases = testCases[questionId];
-        if (questionTestCases === undefined) {
+        if (!(questionId in testCases)) {
             return {
                 "status": "unknownQuestionId",
             };
+        }
+        const interpreter = testCases[questionId].interpreter ?? defaultTestCaseInterpreter;
+        let questionTestCases = testCases[questionId].cases;
+        if (!isSubmission) {
+            questionTestCases = questionTestCases.filter(testCase => testCase.isSubmissionOnly === false);
         }
 
         const sourceFolder = await this.createSourceTmp(languageData.filename, sourceCode);
@@ -406,7 +411,7 @@ class SandboxRunner {
                 }
             }
 
-            const testCaseExecs = await Promise.all(questionTestCases.cases.map(async testCase => {
+            const testCaseExecs = await Promise.all(questionTestCases.map(async testCase => {
                 const command = languageData.runCommand.command.concat(testCase.commandArgs);
                 return {
                     testCase,
@@ -430,7 +435,6 @@ class SandboxRunner {
                 isSecret: boolean,
                 testCaseResult: TestCaseResult,
             }[] = testCaseExecs.map(testCaseResults => {
-                const interpreter = questionTestCases.interpreter ?? defaultTestCaseInterpreter;
                 const expected = testCaseResults.testCase.expected;
                 const actual = testCaseResults.actual;
                 const isSecret = testCaseResults.testCase.isSecret ?? false;

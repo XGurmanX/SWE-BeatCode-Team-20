@@ -18,6 +18,7 @@ const testCases: Record<QuestionId, {
                 expected: {
                     stdout: "Hello world!",
                 },
+                isSubmissionOnly: false,
             },
             {
                 testName: "Case 2",
@@ -38,6 +39,7 @@ const testCases: Record<QuestionId, {
                 expected: {
                     stdout: 12,
                 },
+                isSubmissionOnly: false,
             },
             {
                 testName: "Case 2",
