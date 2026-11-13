@@ -1,4 +1,5 @@
 import http from "http";
+import { testCases } from "./testCases";
 import { Language } from "./sandbox";
 import type { QuestionId, SandboxRunner } from "./sandbox";
 
@@ -22,6 +23,24 @@ function isCodeExecutionSchema(data: unknown): data is CodeExecutionSchema {
     return typeof obj.sourceCode === "string"
         && typeof obj.questionId === "string"
         && Object.values(Language).includes(obj.language);
+}
+
+interface GetTestCasesSchema {
+    questionId: QuestionId;
+}
+
+/**
+ * Checks whether a value is an object that fits the shape of GetTestCasesSchema
+ *
+ * @param data - The object to check
+ * @returns Whether the value conforms to GetTestCasesSchema
+ */
+function isGetTestCasesSchema(data: unknown): data is GetTestCasesSchema {
+    if (typeof data !== "object" || data === null) {
+        return false;
+    }
+    const obj = data as GetTestCasesSchema;
+    return typeof obj.questionId === "string";
 }
 
 /**
@@ -53,6 +72,11 @@ class ApiServer {
                         case "/submit":
                             await this.handleCodeExecution(req, res, true);
                             break;
+                    }
+                    break;
+                case "GET":
+                    if (req.url === "/testCases") {
+                        await this.getTestCases(req, res);
                     }
                     break;
             }
@@ -170,6 +194,31 @@ class ApiServer {
             console.error("Internal server error while trying to run sandboxed code", data, e);
             res.writeHead(500).end();
         })
+    }
+
+    /**
+     * Handles requests for GET /testCases.
+     *
+     * Responds with the test cases for the provided questionId.
+     *
+     * @param req - The incoming HTTP request.
+     * @param res - The HTTP response to send to the client.
+     */
+    private async getTestCases(req: http.IncomingMessage, res: http.ServerResponse) {
+        const data = await ApiServer.jsonEndpoint(req, res, isGetTestCasesSchema);
+        if (data === undefined) {
+            return;
+        }
+
+        if (!(data.questionId in testCases)) {
+            res.writeHead(404).end();
+            return;
+        }
+
+        const publicTestCases = testCases[data.questionId].cases.filter(testCase => testCase.isSecret !== true);
+
+        res.writeHead(200, { "Content-Type": "application/json" }).write(JSON.stringify(publicTestCases));
+        res.end();
     }
 
     /**
