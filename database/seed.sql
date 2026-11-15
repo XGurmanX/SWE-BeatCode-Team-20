@@ -36,9 +36,9 @@ VALUES
 -- Development-only test account.
 -- Replace this with an account created through the
 -- backend's password-hashing implementation.
-INSERT INTO users (user_id, username, email, password_hash)
+INSERT INTO users (user_id, username, email, password_hash, auth0_id)
 VALUES
-(1, 'teststudent', 'teststudent@example.com', 'NOT_A_REAL_PASSWORD_HASH');
+(1, 'teststudent', 'teststudent@example.com', 'NOT_A_REAL_PASSWORD_HASH', 'testauth0id');
 
 INSERT INTO lesson_progress (user_id, lesson_id)
 VALUES
