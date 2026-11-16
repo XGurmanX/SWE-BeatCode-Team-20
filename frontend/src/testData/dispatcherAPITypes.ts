@@ -1,8 +1,12 @@
+type CommandArgs = string[];
+
 interface TestCaseResultNoError {
     status: "pass" | "fail",
+    testName: string;
+    input: CommandArgs;
     actual: ContainerExecResult & {
         interpretedStdout: string | number;
-    }
+    },
     expected: ContainerExecResult,
 }
 
@@ -15,6 +19,8 @@ type TestCaseResult = TestCaseResultNoError | TestCaseResultError;
 
 interface SandboxRunnerExecResultSuccess {
     status: "success";
+    numTestCasesPassed: number;
+    numTestCases: number;
     testCaseResults: TestCaseResult[];
 }
 
