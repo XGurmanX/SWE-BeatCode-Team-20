@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { apiFetch } from "../scripts/apiFetch";
 import type { Unit } from "../testData/reactFlowNodes";
 
-export default function useUnits(userId: string) {
+export default function useUnits() {
     const [status, setStatus] = useState<"Running" | "Finished" | "Error">("Running");
     const [units, setUnits] = useState<Unit[] | null>(null);
 
@@ -11,7 +11,7 @@ export default function useUnits(userId: string) {
             setStatus("Running");
 
             try {
-                const data = await apiFetch<Unit[]>(`/units`, "GET", undefined, { "X-User-Id": userId });
+                const data = await apiFetch<Unit[]>(`/units`);
                 setUnits(data);
                 setStatus("Finished");
             } catch (err) {
@@ -21,7 +21,7 @@ export default function useUnits(userId: string) {
         }
 
         load();
-    }, [userId]);
+    }, []);
 
     return { units, status };
 }
