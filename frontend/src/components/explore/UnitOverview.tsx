@@ -1,4 +1,4 @@
-import { useUnitTest } from "../../hooks/useUnitTest"; // adjust path
+// import { useUnitTest } from "../../hooks/useUnitTest"; // adjust path
 import UnitHeader from "./UnitHeader";
 import UnitStats from "./UnitStats";
 import UnitDescription from "./UnitDescription";
@@ -15,7 +15,7 @@ type UnitOverviewProp = {
 
 export default function UnitOverview({ unitId }: UnitOverviewProp) {
 
-  const { unit, progress } = useUnitTest(unitId, "12345678");
+  const { unitOverview, status: unitOverviewStatus } = useUnitOverview(unitId, "test-user");
   
   const navigate = useNavigate();
 

@@ -21,7 +21,7 @@ export default function App({ onSelect, units, prerequisites }: AppProps) {
   const wrapperRef = useRef<HTMLDivElement>(null)
 
   const { layoutedNodes, edges } = useMemo(() => {
-    const nodes: UnitNodeType[] = topics.map((t) => ({ id: t.id, type: 'unit', position: { x: 0, y: 0 }, data: t }))
+    const nodes: UnitNodeType[] = units.map((t) => ({ id: t.id, type: 'unit', position: { x: 0, y: 0 }, data: t }))
     const edges: Edge[] = prerequisites.map((p) => ({ id: `${p.from}-${p.to}`, source: p.from, target: p.to, type: 'straight' }))
     const layoutedNodes = layoutNodes(nodes, edges)
     return { layoutedNodes, edges }
