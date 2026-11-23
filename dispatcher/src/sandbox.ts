@@ -23,23 +23,12 @@ type Command = string[];
 type QuestionId = string;
 type CommandArgs = string[];
 
-interface TestCase {
-    testName: string;
-    commandArgs: CommandArgs;
-    expected: {
-        exitCode?: number;
-        stderr?: string;
-        stdout?: any;
-    };
-}
-
 interface TestCaseResultNoError {
-    status: "success" | "failure",
-    actual: {
-        exitCode?: number;
-        stderr?: string;
-        stdout?: string;
-        interpretedStdout: any;
+    status: "pass" | "fail",
+    testName: string;
+    input: CommandArgs;
+    actual: ContainerExecResult & {
+        interpretedStdout: string | number;
     },
     expected: ContainerExecResult,
 }
@@ -68,6 +57,8 @@ interface LanguageExecutionData {
 
 interface SandboxRunnerExecResultSuccess {
     status: "success";
+    numTestCasesPassed: number;
+    numTestCases: number;
     testCaseResults: TestCaseResult[];
 }
 
@@ -337,13 +328,17 @@ class SandboxRunner {
      * @returns The program's exit code, stdout, and stderr.
      * @throws If setup, container execution, or other required operations fail.
      */
-    async exec(sourceCode: string, language: Language, questionId: string): Promise<SandboxRunnerExecResult> {
+    async exec(sourceCode: string, language: Language, questionId: string, isSubmission: boolean): Promise<SandboxRunnerExecResult> {
         const languageData = sandboxData[language];
-        const questionTestCases = testCases[questionId];
-        if (questionTestCases === undefined) {
+        if (!(questionId in testCases)) {
             return {
                 "status": "unknownQuestionId",
             };
+        }
+        const interpreter = testCases[questionId].interpreter ?? defaultTestCaseInterpreter;
+        let questionTestCases = testCases[questionId].cases;
+        if (!isSubmission) {
+            questionTestCases = questionTestCases.filter(testCase => !testCase.isSubmissionOnly);
         }
 
         const sourceFolder = await this.createSourceTmp(languageData.filename, sourceCode);
@@ -405,10 +400,10 @@ class SandboxRunner {
                 }
             }
 
-            const testCaseExecs = await Promise.all(questionTestCases.cases.map(async testCase => {
+            const testCaseExecs = await Promise.all(questionTestCases.map(async testCase => {
                 const command = languageData.runCommand.command.concat(testCase.commandArgs);
                 return {
-                    expected: testCase.expected,
+                    testCase,
                     actual: await this.containerExecTimeout(EXEC_TIMEOUT, defContainer, command, { WorkingDir: languageData.runCommand.workingDirectory }),
                 };
             }));
@@ -425,44 +420,66 @@ class SandboxRunner {
                 }
             }
 
-            const testCaseResults: TestCaseResult[] = testCaseExecs.map(testCaseResults => {
-                const interpreter = questionTestCases.interpreter ?? defaultTestCaseInterpreter;
-                let interpretedStdout: any;
+            const testCaseResults: {
+                isSecret: boolean,
+                testCaseResult: TestCaseResult,
+            }[] = testCaseExecs.map(testCaseResults => {
+                const expected = testCaseResults.testCase.expected;
+                const actual = testCaseResults.actual;
+                const isSecret = testCaseResults.testCase.isSecret;
+
+                let interpretedStdout: TestCaseResultNoError["actual"]["interpretedStdout"];
                 try {
-                    interpretedStdout = interpreter(testCaseResults.actual.stdout ?? "");
+                    interpretedStdout = interpreter(actual.stdout ?? "");
                 } catch {
                     return {
-                        "status": "error",
-                        "message": "Failed to interpret stdout",
-                    }
+                        isSecret,
+                        testCaseResult: {
+                            status: "error",
+                            message: "Failed to interpret stdout",
+                        } satisfies TestCaseResultError,
+                    };
                 }
-                const stdoutValid = (testCaseResults.expected.stdout ?? "") === (interpretedStdout ?? "");
-                const stderrValid = (testCaseResults.expected.stderr ?? "") === (testCaseResults.actual.stderr ?? "");
-                const exitCodeValid = (testCaseResults.expected.exitCode ?? 0) === (testCaseResults.actual.exitCode ?? 0);
+                const stdoutValid = (expected.stdout ?? "") === (interpretedStdout ?? "");
+                const stderrValid = (expected.stderr ?? "") === (actual.stderr ?? "");
+                const exitCodeValid = (expected.exitCode ?? 0) === (actual.exitCode ?? 0);
 
                 const responseActual = {
                     ...testCaseResults.actual,
                     interpretedStdout,
-                };
+                } satisfies TestCaseResultNoError["actual"];
 
-                if (stdoutValid && stderrValid && exitCodeValid) {
-                    return {
-                        "status": "success",
-                        "expected": testCaseResults.expected,
-                        "actual": responseActual,
-                    };
-                } else {
-                    return {
-                        "status": "failure",
-                        "expected": testCaseResults.expected,
-                        "actual": responseActual,
-                    }
-                }
+                const status = stdoutValid && stderrValid && exitCodeValid ? "pass" : "fail";
+                return {
+                    isSecret,
+                    testCaseResult: {
+                        status,
+                        expected,
+                        actual: responseActual,
+                        input: testCaseResults.testCase.commandArgs,
+                        testName: testCaseResults.testCase.testName,
+                    } satisfies TestCaseResultNoError,
+                };
             });
+
+            const failedSecretCases = testCaseResults.filter(test => test.isSecret)
+                .filter(test => test.testCaseResult.status !== "pass")
+                .map(test => test.testCaseResult);
+            const shownTestCases = testCaseResults.filter(test => !test.isSecret)
+                .map(test => test.testCaseResult);
+            const shownCasesHaveFailure = shownTestCases.some(testCase => testCase.status !== "pass");
+            if (!shownCasesHaveFailure && failedSecretCases.length > 0) {
+                shownTestCases.push(failedSecretCases[0]);
+            }
+
+            const numTestCasesPassed = testCaseResults.filter(test => test.testCaseResult.status === "pass").length;
+            const numTestCases = testCaseResults.length;
 
             return {
                 status: "success",
-                testCaseResults,
+                numTestCasesPassed,
+                numTestCases,
+                testCaseResults: shownTestCases,
             };
         } finally {
             const cleanupPromises = [];
@@ -488,5 +505,5 @@ export {
 export type {
     SandboxRunnerExecResult,
     QuestionId,
-    TestCase
+    CommandArgs,
 }

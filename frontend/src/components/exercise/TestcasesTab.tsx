@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CaseTabs, EmptyState, ValueBlock } from "./Panelparts";
+import { CaseTabs, EmptyState, ValueBlock } from "./PanelParts";
 import type { TestCase } from "../../testData/exerciseTypes";
 
 /** Shows the inputs of each test case, one parameter per box. */

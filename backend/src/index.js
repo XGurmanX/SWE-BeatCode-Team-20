@@ -1,22 +1,49 @@
+
 import express from 'express';
+
 import { requireUser } from './middleware/requireUser.js';
+
 import meRouter from './routes/me.js';
+import unitsRouter from './routes/units.js';
+import learningPathRouter from './routes/learningPath.js';
+import prerequisitesRouter from './routes/prerequisites.js';
 
-const port = Number(process.env.PORT) || 1234;
 const app = express();
+const port = Number(process.env.PORT) || 1234;
 
+// Middleware
 app.use(express.json());
 
-// Every /api route requires a user verified by the gateway.
+// Authentication for all API routes
 app.use('/api', requireUser);
+
+// API routes
 app.use('/api/me', meRouter);
+app.use('/api/units', unitsRouter);
+app.use('/api/learning-path', learningPathRouter);
+app.use('/api/prerequisites', prerequisitesRouter);
 
-app.use((_req, res) => res.status(404).json({ error: 'Not found' }));
-
-// Express 5 forwards errors from async handlers here.
-app.use((err, _req, res, _next) => {
-  if (!err.expose) console.error(err);
-  res.status(err.status || 500).json({ error: err.expose ? err.message : 'Internal server error' });
+// Handle unknown routes
+app.use((_req, res) => {
+  res.status(404).json({
+    error: 'Not found',
+  });
 });
 
-app.listen(port, () => console.log(`backend listening on ${port}`));
+// Global error handler
+app.use((err, _req, res, _next) => {
+  if (!err.expose) {
+    console.error(err);
+  }
+
+  res.status(err.status || 500).json({
+    error: err.expose
+      ? err.message
+      : 'Internal server error',
+  });
+});
+
+// Start server
+app.listen(port, () => {
+  console.log(`backend listening on ${port}`);
+});

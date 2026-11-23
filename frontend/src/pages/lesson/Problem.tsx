@@ -1,7 +1,7 @@
 import Editor, { type BeforeMount, type EditorProps } from "@monaco-editor/react";
 import { useState } from "react";
 import ConsolePanel from "../../components/exercise/ConsolePanel";
-import ProblemExplanation from "../../components/exercise/Problemexplanation";
+import ProblemExplanation from "../../components/exercise/ProblemExplanation";
 import { mockAIOverview, mockProblem, mockResults, mockTestCases } from "../../testData/exerciseData";
 import type { AIOverview, ResultsTab, TestResult } from "../../testData/exerciseTypes";
 import { useVerticalSplit } from "../../components/exercise/useVerticalSplit";

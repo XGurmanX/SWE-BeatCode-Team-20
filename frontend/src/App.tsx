@@ -13,11 +13,13 @@ function App() {
   return (
     <Routes>
       <Route element={<ProtectRoutes />}>
+        <Route path="/" element={<Navigate to="/home" replace />} />
+
         <Route element={<MainLayout />}>
           <Route path="/home" element={<Home />} />
           <Route path="/explore" element={<Explore />} />
           <Route path="/problems" element={<Problems />} />
-          <Route path="/Account" element={<Account />} />
+          <Route path="/account" element={<Account />} />
           <Route path="*" element={<Navigate to="/home" replace />} />
         </Route>
 

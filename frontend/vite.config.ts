@@ -17,6 +17,12 @@ export default defineConfig(({ command }) => {
       port: 5173,
       strictPort: true,
       https,
+      proxy: {
+        '/api': {
+          target: 'http://gateway',
+          changeOrigin: true,
+        },
+      },
     },
   }
 })
