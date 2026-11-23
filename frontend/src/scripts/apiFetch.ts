@@ -1,18 +1,26 @@
 const BASE_URL: string = import.meta.env.VITE_API_BASE_URL;
-
-type ApiOptions = Omit<RequestInit, "body"> & {
-  body?: unknown;
-};
+const TIMEOUT_MS = 10_000;
 
 export async function apiFetch<T = unknown>(
   path: string,
-  { body, ...options }: ApiOptions = {}
+  method: string = "GET",
+  body?: object
 ): Promise<T> {
-  const res = await fetch(`${BASE_URL}${path}`, {
-    ...options,
-    headers: { "Content-Type": "application/json", ...options.headers },
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${BASE_URL}${path}`, {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: body ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "TimeoutError") {
+      throw new Error("Request timed out", { cause: err });
+    }
+    throw err;
+  }
+
   if (!res.ok) throw new Error(`API error ${res.status}`);
   if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
