@@ -2,10 +2,10 @@ import Editor, { type BeforeMount, type EditorProps } from "@monaco-editor/react
 import { useState } from "react";
 import ConsolePanel from "../../components/exercise/ConsolePanel";
 import ProblemExplanation from "../../components/exercise/ProblemExplanation";
-import { mockAIOverview, mockProblem, mockResults, mockTestCases } from "../../testData/exerciseData";
-import type { AIOverview, ResultsTab, TestResult } from "../../testData/exerciseTypes";
+import { mockAIOverview, mockProblem, mockTestCases } from "../../testData/exerciseData";
+import type { AIOverview, ResultsTab } from "../../testData/exerciseTypes";
 import { useVerticalSplit } from "../../components/exercise/useVerticalSplit";
-import { apiFetch } from "../../scripts/apiFetch"
+import getDispatcherResults from "../../scripts/exercise/getDispatcherResults"
 import type { SandboxRunnerExecResult } from "../../testData/dispatcherAPITypes";
 
 // Monaco theme. Colours live as CSS variables in index.css (:root, --editor-*).
@@ -77,8 +77,10 @@ function Problem() {
   const starterCode = "";
   const [code, setCode] = useState(starterCode);
 
-  const [results, setResults] = useState<TestResult[] | null>(null);
-  const [isRunning, setIsRunning] = useState(false);
+  const [dispatcherData, setDispatcherData] = useState<SandboxRunnerExecResult | null>(null);
+  const [runState, setRunState] = useState<"idle" | "running" | "done" | "requestError">("idle");
+  // const [requestErrorMessage, setRequestErrorMessage] = useState("");
+
   const [aiOverview, setAiOverview] = useState<AIOverview>({ status: "idle" });
   const [activeTab, setActiveTab] = useState<ResultsTab>("testcases");
   const { setContainer, topStyle, bottomStyle, handleProps } = useVerticalSplit({ initial: 2 / 3, min: 0.25, max: 0.85 });
@@ -86,28 +88,21 @@ function Problem() {
 
   // TODO: replace with the real run endpoint (POST `code`, get back TestResult[]).
   const handleRun = async () => {
-    setIsRunning(true);
-    setActiveTab("output");
-   
-    //hard coded for now
+    setRunState("running")
+    setActiveTab("output")
+
     try {
-      const questionId = "stringConcatenation"; // hard-coded for now
 
-      const data = await apiFetch<SandboxRunnerExecResult>("/dispatcher/run", {
-        method: "PUT",
-        body: {
-          questionId,
-          language: "js",
-          sourceCode: code, // the user's current editor code
-        },
-      });
+      const data = await getDispatcherResults("stringConcatenation", "js", code)
+      setDispatcherData(data)
+      setRunState("done")
 
-      console.log(data);
-      setResults(mockResults); // TODO: map `data` into results
+
     } catch (err) {
-      console.error("Run failed:", err);
-    } finally {
-      setIsRunning(false);
+
+      console.log(err)
+      setRunState("requestError")
+
     }
   };
 
@@ -144,10 +139,10 @@ function Problem() {
               <button
                 type="button"
                 onClick={handleRun}
-                disabled={isRunning}
+                disabled={runState == "running"}
                 className="rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {isRunning ? "Running…" : "Run"}
+                {runState == "running" ? "Running…" : "Run"}
               </button>
             </div>
           </div>
@@ -178,8 +173,8 @@ function Problem() {
         <section style={bottomStyle} className="min-h-0">
           <ConsolePanel
             testCases={mockTestCases}
-            results={results}
-            isRunning={isRunning}
+            dispatcherData={dispatcherData}
+            runState={runState }
             aiOverview={aiOverview}
             onRequestAIOverview={handleRequestAIOverview}
             activeTab={activeTab}
