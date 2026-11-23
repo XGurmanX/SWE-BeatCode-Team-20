@@ -1,4 +1,4 @@
-export type UnitOverview = {id: string; title: string; description: string; lessonOverviews: LessonOverview[]}
+export type UnitOverview = {id: string; title: string; description: string; totalLessons: number, lessonsCompleted: number, totalExercises: number, exercisesCompleted: number, lessonOverviews: LessonOverview[]}
 
 export type LessonOverview = {id: string; title: string; description: string; time_estimate: string; numQuestions: number;}
 
@@ -12,7 +12,11 @@ export const mockUnitOverviews: UnitOverview[] = [
     title: "Arrays",
     description:
       "Master the most fundamental data structure in programming. Learn how arrays are stored in memory, how to traverse and manipulate them efficiently, and the core patterns that unlock hundreds of interview problems.",
-    lessonOverviews: [
+    totalLessons: 10,
+    lessonsCompleted: 3,
+    totalExercises: 30,
+    exercisesCompleted: 9,
+      lessonOverviews: [
       {
         id: "array-basics",
         title: "Array Fundamentals",
