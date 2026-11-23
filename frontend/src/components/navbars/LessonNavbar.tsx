@@ -4,7 +4,6 @@ import { Link, useLocation, useParams } from "react-router";
 import Logo from "../Logo";
 import NavbarButton from "./NavbarButton";
 import { pages } from "./Navbar";
-import { useUnitTest } from "../../hooks/useUnitTest"; // adjust path / user id as needed
 
 // ---- Small inline icons (swap for an icon library if you add one) ----
 const iconProps = {
@@ -48,9 +47,9 @@ const formatTime = (s: number) => {
 };
 
 export default function LessonNavbar() {
+  // Everything about "where am I" comes from the URL
   const { unitId = "", lessonId = "" } = useParams();
   const { pathname } = useLocation();
-  const { unit } = useUnitTest(unitId, "12345678");
 
   // Timer keeps running across step pages because the layout stays mounted.
   const [seconds, setSeconds] = useState(0);
@@ -61,24 +60,20 @@ export default function LessonNavbar() {
     return () => clearInterval(id);
   }, [running]);
 
-  const lessons = unit?.lessonOverviews ?? [];
-  const index = lessons.findIndex((l) => l.id === lessonId);
-
   // Which step are we on? Match the URL against each step's path.
   const lessonBase = `/unit/${unitId}/lesson/${lessonId}`;
   const stepIndex = steps.findIndex((s) => pathname === `${lessonBase}/${s.path}`);
   const prevStep = stepIndex > 0 ? steps[stepIndex - 1] : undefined;
   const nextStep = stepIndex >= 0 && stepIndex < steps.length - 1 ? steps[stepIndex + 1] : undefined;
 
-  // Derived from the URL, no state needed: the first step goes back to Explore.
+  // The first step goes back to Explore.
   const back = prevStep
     ? { label: `Back: ${prevStep.label}`, to: `${lessonBase}/${prevStep.path}` }
     : { label: "Back: Explore", to: `/explore?unit=${unitId}` };
 
   return (
-    // Same shell as the main Navbar. items-center on every row keeps everything vertically centred.
     <nav className="shrink-0 flex items-center justify-between gap-4 px-4 w-full h-16 py-2 border-4 border-border">
-      {/* Left: logo, unit, back/next */}
+      {/* Left: logo, curriculum link, back/next */}
       <div className="flex items-center gap-3 min-w-0">
         <Logo />
 
@@ -88,9 +83,7 @@ export default function LessonNavbar() {
           <span className="flex h-8 w-8 items-center justify-center rounded-md border border-border bg-surface text-text shrink-0">
             <ListIcon />
           </span>
-          <span className="truncate text-lg font-bold tracking-tight text-text">
-            {unit?.title ?? "Curriculum"}
-          </span>
+          <span className="truncate text-lg font-bold tracking-tight text-text">Curriculum</span>
         </Link>
 
         <div className="flex items-center gap-1 shrink-0">
@@ -100,13 +93,6 @@ export default function LessonNavbar() {
           )}
         </div>
       </div>
-
-      {/* Center: where you are in the unit */}
-      {index >= 0 && (
-        <p className="hidden lg:block font-mono text-xs text-muted truncate">
-          Lesson {index + 1} of {lessons.length}
-        </p>
-      )}
 
       {/* Right: timer + the main navbar's page buttons */}
       <div className="flex items-center gap-2 shrink-0">
