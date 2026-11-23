@@ -1,3 +1,12 @@
+# Setting up HTTPS
+
+HTTPS is required for Auth0 to work properly, even in development.
+Use this command to generate certificates for local development with HTTPS, replacing {CONTAINER_IP} with the IP you will access the frontend over.
+```sh
+openssl req -x509 -newkey rsa:2048 -sha256 -days 365 -nodes -keyout RootCA-key.pem -out RootCA.pem -subj "/CN={CONTAINER_IP}" -addext "subjectAltName=IP:{CONTAINER_IP}"
+```
+Place the certificates in `frontend/certs`.
+
 # React + TypeScript + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
