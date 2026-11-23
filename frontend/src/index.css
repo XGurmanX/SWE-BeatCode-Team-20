@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg: #0f1117;        /* page background */
+  --color-surface: #171a23;   /* raised things: navbar, cards */
+  --color-border: #2a2f3d;    /* subtle dividers */
+  --color-border-strong: #3a4152;  /* card outlines, not-started state */
+  --color-text: #e6e8ee;      /* main text */
+  --color-muted: #8b92a5;     /* secondary text */
+  --color-primary: #7c5cff;   /* brand accent */
+  --color-primary-hover: #9479ff;
+  --color-success: #34d399;   /* completed / mastered */
+}
+
+/* Monaco editor theme. Must be hex (#rrggbb or #rrggbbaa); Monaco can't use var() or rgb(). */
+:root {
+  --editor-bg: #171a23;                    /* = --color-surface */
+  --editor-fg: #e6e8ee;                    /* = --color-text */
+  --editor-line-highlight: #1e222d;
+  --editor-line-highlight-border: #00000000;
+  --editor-line-number: #4a5163;
+  --editor-line-number-active: #8b92a5;    /* = --color-muted */
+  --editor-cursor: #9479ff;                /* = --color-primary-hover */
+  --editor-selection: #7c5cff40;           /* --color-primary @ 25% */
+  --editor-selection-inactive: #7c5cff20;  /* --color-primary @ 12% */
+  --editor-indent-guide: #2a2f3d;          /* = --color-border */
+  --editor-indent-guide-active: #3a4152;   /* = --color-border-strong */
+  --editor-widget-bg: #0f1117;             /* = --color-bg */
+  --editor-widget-border: #2a2f3d;         /* = --color-border */
+  --editor-suggest-selected: #2a2f3d;
+  --editor-scrollbar: #3a415280;
+  --editor-scrollbar-hover: #8b92a580;
+  --editor-scrollbar-active: #8b92a5a0;
+}
+
+body {
+  @apply bg-bg text-text;
+}
+
+@utility scrollbar-themed {
+  /* Firefox + modern Chrome/Edge */
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-strong) transparent;
+
+  /* Safari / older Chromium */
+  &::-webkit-scrollbar {
+    width: 8px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: var(--color-border-strong);
+    border-radius: 9999px;
+  }
+  &::-webkit-scrollbar-thumb:hover {
+    background: var(--color-muted);
+  }
+}
