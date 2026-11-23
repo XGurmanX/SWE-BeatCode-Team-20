@@ -90,7 +90,7 @@ function ProblemBody({ problem }: { problem: Problem }) {
 
 function ExampleRow({ label, value, mono = false }: { label: string; value: string; mono?: boolean }) {
   return (
-    <p className="whitespace-pre-wrap break-words">
+    <p className="whitespace-pre-wrap wrap-break-word">
       <span className="font-medium text-muted">{label}: </span>
       <span className={mono ? "font-mono text-text" : "text-text"}>{value}</span>
     </p>
