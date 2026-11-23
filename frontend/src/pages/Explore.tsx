@@ -23,7 +23,7 @@ function Explore() {
                 <UnitOverview unitId={selectedUnit} />
                 ) : (
                 <div className="flex h-full items-center justify-center bg-surface">
-                    <p className="font-mono text-sm text-muted">Click a topic to see its lessons</p>
+                    <p className="font-mono text-sm text-muted">Click a unit to see its lessons</p>
                 </div>
                 )}
             </div>

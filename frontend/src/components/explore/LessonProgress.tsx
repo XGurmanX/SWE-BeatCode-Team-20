@@ -1,13 +1,13 @@
 
-import { useUnit } from "../../hooks/useUnit"; // adjust path
+import { useUnitTest } from "../../hooks/useUnitTest"; // adjust path
 
 type LessonStatus = "completed" | "in-progress" | "not-started";
 
 
 // Derive types from the hook so this file doesn't depend on type names it can't see.
-type UnitData = NonNullable<ReturnType<typeof useUnit>["unit"]>;
+type UnitData = NonNullable<ReturnType<typeof useUnitTest>["unit"]>;
 export type LessonOverview = UnitData["lessonOverviews"][number];
-export type LessonProgress = ReturnType<typeof useUnit>["progress"][number];
+export type LessonProgress = ReturnType<typeof useUnitTest>["progress"][number];
 
 export type LessonWithProgress = LessonOverview & {
   solved: number;

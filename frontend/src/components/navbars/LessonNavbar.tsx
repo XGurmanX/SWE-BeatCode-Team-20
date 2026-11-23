@@ -4,7 +4,7 @@ import { Link, useLocation, useParams } from "react-router";
 import Logo from "../Logo";
 import NavbarButton from "./NavbarButton";
 import { pages } from "./Navbar";
-import { useUnit } from "../../hooks/useUnit"; // adjust path / user id as needed
+import { useUnitTest } from "../../hooks/useUnitTest"; // adjust path / user id as needed
 
 // ---- Small inline icons (swap for an icon library if you add one) ----
 const iconProps = {
@@ -50,7 +50,7 @@ const formatTime = (s: number) => {
 export default function LessonNavbar() {
   const { unitId = "", lessonId = "" } = useParams();
   const { pathname } = useLocation();
-  const { unit } = useUnit(unitId, "12345678");
+  const { unit } = useUnitTest(unitId, "12345678");
 
   // Timer keeps running across step pages because the layout stays mounted.
   const [seconds, setSeconds] = useState(0);
