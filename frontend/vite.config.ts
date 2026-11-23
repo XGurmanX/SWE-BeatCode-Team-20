@@ -10,10 +10,9 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       '/api': {
-        target: 'http://gateway',
+        target: process.env.API_PROXY_TARGET ?? 'http://gateway',
         changeOrigin: true,
       },
     },
   },
 })
-      
