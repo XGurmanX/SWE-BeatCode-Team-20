@@ -3,24 +3,29 @@ import { Background, BackgroundVariant, Controls, ReactFlow, type Edge } from '@
 import '@xyflow/react/dist/style.css'
 import { UnitNode, type UnitNodeType } from './UnitNode'
 import { layoutNodes, NODE_WIDTH } from '../layout'
-import { prerequisites, topics } from '../../testData/reactFlowNodes'
+// import { prerequisites, topics } from '../../testData/reactFlowNodes'
+import type { Unit, Prerequisite } from '../../testData/reactFlowNodes'
 
 const nodeTypes = { topic: UnitNode }
 
 const START_NODE_ID = 'arrays'
 const TOP_MARGIN = 80
 
-type AppProps = { onSelect: (label: string) => void }
+type AppProps = { 
+  onSelect: (label: string) => void, 
+  units: Unit[],
+  prerequisites: Prerequisite[]
+}
 
-export default function App({ onSelect }: AppProps) {
+export default function App({ onSelect, units, prerequisites }: AppProps) {
   const wrapperRef = useRef<HTMLDivElement>(null)
 
   const { layoutedNodes, edges } = useMemo(() => {
-    const nodes: UnitNodeType[] = topics.map((t) => ({ id: t.id, type: 'unit', position: { x: 0, y: 0 }, data: t }))
+    const nodes: UnitNodeType[] = units.map((t) => ({ id: t.id, type: 'unit', position: { x: 0, y: 0 }, data: t }))
     const edges: Edge[] = prerequisites.map((p) => ({ id: `${p.from}-${p.to}`, source: p.from, target: p.to, type: 'straight' }))
     const layoutedNodes = layoutNodes(nodes, edges)
     return { layoutedNodes, edges }
-  }, [])
+  }, [units, prerequisites])
 
   return (
     <div ref={wrapperRef} className="h-full w-full">
