@@ -1,3 +1,4 @@
+
 import { Router } from 'express';
 import { pool } from '../../db.js';
 
@@ -11,10 +12,7 @@ router.get('/:unitId/lessons/:lessonId/exercises', async (req, res) => {
     JOIN units u ON u.unit_id = l.unit_id
     WHERE u.slug = ?
       AND l.slug = ?
-  `, [
-    req.params.unitId,
-    req.params.lessonId,
-  ]);
+  `, [req.params.unitId, req.params.lessonId]);
 
   if (!lesson) {
     return res.status(404).json({
@@ -24,7 +22,6 @@ router.get('/:unitId/lessons/:lessonId/exercises', async (req, res) => {
 
   const [rows] = await pool.query(`
     SELECT
-      slug AS id,
       number,
       title,
       difficulty
@@ -36,12 +33,19 @@ router.get('/:unitId/lessons/:lessonId/exercises', async (req, res) => {
   res.json(rows);
 });
 
-// Helper: Parse MySQL JSON fields
 const asJson = value =>
   typeof value === 'string' ? JSON.parse(value) : value;
 
-// GET /api/units/:unitId/lessons/:lessonId/exercises/:exerciseId
-router.get('/:unitId/lessons/:lessonId/exercises/:exerciseId', async (req, res) => {
+// GET /api/units/:unitId/lessons/:lessonId/exercises/:number
+router.get('/:unitId/lessons/:lessonId/exercises/:number', async (req, res) => {
+  const number = Number(req.params.number);
+
+  if (!Number.isSafeInteger(number) || number < 1) {
+    return res.status(400).json({
+      error: 'Invalid exercise number',
+    });
+  }
+
   const [[exercise]] = await pool.query(`
     SELECT
       e.exercise_id,
@@ -57,11 +61,11 @@ router.get('/:unitId/lessons/:lessonId/exercises/:exerciseId', async (req, res) 
     JOIN units u ON u.unit_id = l.unit_id
     WHERE u.slug = ?
       AND l.slug = ?
-      AND e.slug = ?
+      AND e.number = ?
   `, [
     req.params.unitId,
     req.params.lessonId,
-    req.params.exerciseId,
+    number,
   ]);
 
   if (!exercise) {
