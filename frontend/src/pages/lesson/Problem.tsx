@@ -2,9 +2,12 @@ import Editor, { type BeforeMount, type EditorProps } from "@monaco-editor/react
 import { useState } from "react";
 import ConsolePanel from "../../components/exercise/ConsolePanel";
 import ProblemExplanation from "../../components/exercise/ProblemExplanation";
-import { mockAIOverview, mockProblem, mockResults, mockTestCases } from "../../testData/exerciseData";
+import { mockAIOverview, mockResults, mockTestCases } from "../../testData/exerciseData";
 import type { AIOverview, ResultsTab, TestResult } from "../../testData/exerciseTypes";
 import { useVerticalSplit } from "../../components/exercise/useVerticalSplit";
+import useExerciseOverview from "../../hooks/useExerciseOverview";
+import { useParams } from "react-router"
+import { Spinner } from "../../components/exercise/PanelParts";
 
 // Monaco theme. Colours live as CSS variables in index.css (:root, --editor-*).
 const EDITOR_THEME = "beatcode-dark";
@@ -74,13 +77,14 @@ const EDITOR_OPTIONS: EditorProps["options"] = {
 function Problem() {
   const starterCode = "";
   const [code, setCode] = useState(starterCode);
-
+  const { unitId = "", lessonId = "", problemId = "" } = useParams();
+  const { exerciseOverview, status: exerciseStatus } = useExerciseOverview(unitId, lessonId, problemId, "test-user");
   const [results, setResults] = useState<TestResult[] | null>(null);
   const [isRunning, setIsRunning] = useState(false);
   const [aiOverview, setAiOverview] = useState<AIOverview>({ status: "idle" });
   const [activeTab, setActiveTab] = useState<ResultsTab>("testcases");
   const { setContainer, topStyle, bottomStyle, handleProps } = useVerticalSplit({ initial: 2 / 3, min: 0.25, max: 0.85 });
-
+  console.log(exerciseOverview)
 
   // TODO: replace with the real run endpoint (POST `code`, get back TestResult[]).
   const handleRun = () => {
@@ -101,7 +105,14 @@ function Problem() {
   return (
     <div className="flex h-full gap-2 p-2">
       <aside className="h-full w-1/3 min-w-80">
-        <ProblemExplanation problem={mockProblem} />
+        {/* <ProblemExplanation exerciseOverview={exerciseOverview} status={exerciseStatus} /> */}
+        {exerciseStatus === "Running" ? (
+            <Spinner />
+        ) : exerciseStatus === "Error" || !exerciseOverview ? (
+            <p>Couldn't load this problem.</p>
+        ) : (
+            <ProblemExplanation exerciseOverview={exerciseOverview} />
+        )}
       </aside>
 
       <div ref={setContainer} className="flex w-2/3 min-w-0 flex-col">

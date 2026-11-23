@@ -6,7 +6,7 @@ import { layoutNodes, NODE_WIDTH } from '../layout'
 // import { prerequisites, topics } from '../../testData/reactFlowNodes'
 import type { Unit, Prerequisite } from '../../testData/reactFlowNodes'
 
-const nodeTypes = { topic: UnitNode }
+const nodeTypes = { unit: UnitNode }
 
 const START_NODE_ID = 'arrays'
 const TOP_MARGIN = 80

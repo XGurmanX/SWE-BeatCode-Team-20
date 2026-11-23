@@ -18,7 +18,9 @@ function Explore() {
     };
     
 
-    
+    console.log("prerequisites:", prerequisites)
+    console.log("units:", units)
+
 
     return (
         <div className="flex flex-row h-[calc(100vh-4rem)]">

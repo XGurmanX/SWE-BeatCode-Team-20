@@ -29,12 +29,13 @@ export default function UnitOverview({ unitId }: UnitOverviewProp) {
 
   // const lessons = buildLessons(unit.lessonOverviews, progress);
   // const { lessonsCompleted, totalLessons, problemsSolved, totalProblems } = summarizeLessons(lessons);
+  console.log()
 
   const lessons = unitOverview.lessonOverviews
   const difficulty = "Beginner"; // not in UnitOverview yet
   const totalLessons = unitOverview.totalLessons
-  const lessonsCompleted = unitOverview.lessonsCompleted
-  const exercisesCompleted = unitOverview.exercisesCompleted
+  const lessonsCompleted = unitOverview.lessonsComplete
+  const exercisesCompleted = unitOverview.exercisesComplete
   const exercisesTotal = unitOverview.totalExercises
 
   return (
