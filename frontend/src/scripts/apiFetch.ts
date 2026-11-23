@@ -4,13 +4,14 @@ const TIMEOUT_MS = 100_000;
 export async function apiFetch<T = unknown>(
   path: string,
   method: string = "GET",
-  body?: object
+  body?: object,
+  headers: Record<string, string> = {}
 ): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`${BASE_URL}${path}`, {
       method,
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...headers },
       body: body ? JSON.stringify(body) : undefined,
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
