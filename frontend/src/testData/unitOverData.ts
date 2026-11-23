@@ -3,9 +3,9 @@ export type UnitOverview = {
   title: string;
   description: string;
   totalLessons: number;
-  lessonsCompleted: number;
+  lessonsComplete: number;
   totalExercises: number;
-  exercisesCompleted: number;
+  exercisesComplete: number;
   lessonOverviews: LessonOverview[];
 };
 
@@ -31,9 +31,9 @@ export const mockUnitOverview: UnitOverview = {
   description:
     "Master the most fundamental data structure in programming. Learn how arrays are stored in memory, how to traverse and manipulate them efficiently, and the core patterns that unlock hundreds of interview problems.",
   totalLessons: 10,
-  lessonsCompleted: 4,
+  lessonsComplete: 4,
   totalExercises: 30,
-  exercisesCompleted: 14,
+  exercisesComplete: 14,
   lessonOverviews: [
     {
       id: "array-basics",

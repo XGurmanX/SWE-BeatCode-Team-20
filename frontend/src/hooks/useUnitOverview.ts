@@ -12,7 +12,7 @@ export default function useUnitOverview(unitId: string, userId: string) {
             setStatus("Running");
 
             try {
-                const data = await apiFetch<UnitOverview>(`/units/unit-overview/${unitId}`, "GET", undefined, { "X-User-Id": userId });
+                const data = await apiFetch<UnitOverview>(`/units/${unitId}/overview`, "GET", undefined, { "X-User-Id": userId });
                 setUnitOverview(data);
                 setStatus("Finished");
             } catch (err) {
