@@ -1,5 +1,5 @@
 const BASE_URL: string = import.meta.env.VITE_API_BASE_URL;
-const TIMEOUT_MS = 10_000;
+const TIMEOUT_MS = 100_000;
 
 export async function apiFetch<T = unknown>(
   path: string,
