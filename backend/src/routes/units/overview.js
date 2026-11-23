@@ -40,15 +40,38 @@ router.get('/:unitId/overview', async (req, res) => {
     progressRows.map(row => [row.lessonid, row])
   );
 
+
   const lessonOverviews = unitOverview.lessonOverviews.map(lesson => {
     const progress = progressByLesson.get(lesson.id);
+
+    const lessonWatched = Boolean(progress?.lessonWatched);
+    const exampleCompleted = Boolean(progress?.exampleCompleted);
+    const questionsCompleted = progress?.questionsCompleted ?? 0;
+    const plannedQuestions = progress?.plannedQuestions ?? 0;
+
+    const completed =
+      lessonWatched &&
+      exampleCompleted &&
+      questionsCompleted >= plannedQuestions;
+
+    const started =
+      lessonWatched ||
+      exampleCompleted ||
+      questionsCompleted > 0;
+
+    const status = completed
+      ? 'completed'
+      : started
+        ? 'in-progress'
+        : 'not-started';
 
     return {
       ...lesson,
       userid: String(user.id),
-      lessonWatched: Boolean(progress?.lessonWatched),
-      exampleCompleted: Boolean(progress?.exampleCompleted),
-      questionsCompleted: progress?.questionsCompleted ?? 0,
+      lessonWatched,
+      exampleCompleted,
+      questionsCompleted,
+      status,
     };
   });
 
