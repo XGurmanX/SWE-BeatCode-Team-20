@@ -8,6 +8,7 @@ import Idle from "./outputtab/Idle";
 import Running from "./outputtab/Running";
 import RunFailure from "./outputtab/RunFailure";
 import RequestFailed from "./outputtab/RequestFailed";
+import CrashedTestCase from "./outputtab/CrashedTestCase";
 import type { SandboxRunnerExecResult } from "../../../../dispatcher/src/sandboxTypes";
 
 
@@ -34,7 +35,11 @@ export default function OutputTab({ dispatcherData, runState = "idle" }: OutputT
         } else if (dispatcherData.status == "success" && dispatcherData.testCaseResults[0].status == "error") {
           //Test cases ran and immediately through some sort of error. Display the test case that threw the error
           return <ErrorTestResult result={dispatcherData.testCaseResults[0]} />
-        } else if (dispatcherData.status == "success" && dispatcherData.testCaseResults[0].status == "fail") {
+        } else if (dispatcherData.status == "success" && dispatcherData.testCaseResults[0].status == "fail" && dispatcherData.testCaseResults[0].actual.exitCode != 0) {
+          //Test case ran but failed to compile and returned a non zero exit code
+          return <CrashedTestCase result={dispatcherData.testCaseResults[0]} />
+        } 
+        else if (dispatcherData.status == "success" && dispatcherData.testCaseResults[0].status == "fail") {
           //A test case failed. Display the failed test case
           return <FailedTestCase result = {dispatcherData.testCaseResults[0]} />
         } else if (dispatcherData.status == "success" && dispatcherData.testCaseResults[0].status == "pass") {
