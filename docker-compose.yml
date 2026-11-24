@@ -42,11 +42,8 @@ services:
       VITE_AUTH0_CLIENT_ID: ${AUTH0_CLIENT_ID}
       VITE_AUTH0_AUDIENCE: ${AUTH0_AUDIENCE}
       API_PROXY_TARGET: http://gateway
-    ports:
-      - "5173:5173"
-    volumes:
-      - ./frontend:/app
-      - /app/node_modules
+    expose:
+      - "5173"
     depends_on:
       - gateway
 
