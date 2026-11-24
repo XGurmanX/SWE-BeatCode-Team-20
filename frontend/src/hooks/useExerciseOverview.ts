@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { apiFetch } from "../scripts/apiFetch";
+import { useApi } from "./useApi";
 
 export type ExerciseOverviewResponse = {
     problem: ExerciseOverview //Yeah Gurman and I used different names but whatever
@@ -24,16 +24,17 @@ export type ExerciseSample = {
 }
 
 
-export default function useExerciseOverview(unitId: string, lessonId: string, exerciseId: string, userId: string) {
+export default function useExerciseOverview(unitId: string, lessonId: string, exerciseId: string) {
     const [status, setStatus] = useState<"Running" | "Finished" | "Error">("Running");
     const [exerciseOverview, setExerciseOverview] = useState<ExerciseOverview | null>(null);
+    const {apiFetch} = useApi();
 
     useEffect(() => {
         async function load() {
             setStatus("Running");
 
             try {
-                const data = await apiFetch<ExerciseOverviewResponse>(`/units/${unitId}/lessons/${lessonId}/exercises/${exerciseId}`, "GET", undefined, { "X-User-Id": userId });
+                const data = await apiFetch<ExerciseOverviewResponse>(`/units/${unitId}/lessons/${lessonId}/exercises/${exerciseId}`, "GET");
                 setExerciseOverview(data.problem);
                 setStatus("Finished");
             } catch (err) {
@@ -43,7 +44,7 @@ export default function useExerciseOverview(unitId: string, lessonId: string, ex
         }
 
         load();
-    }, [unitId, lessonId, exerciseId, userId]);
+    }, [unitId, lessonId, exerciseId, apiFetch]);
 
     return { exerciseOverview, status };
 }

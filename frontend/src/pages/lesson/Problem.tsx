@@ -78,7 +78,7 @@ function Problem() {
   const starterCode = "";
   const [code, setCode] = useState(starterCode);
   const { unitId = "", lessonId = "", problemId = "" } = useParams();
-  const { exerciseOverview, status: exerciseStatus } = useExerciseOverview(unitId, lessonId, problemId, "test-user");
+  const { exerciseOverview, status: exerciseStatus } = useExerciseOverview(unitId, lessonId, problemId);
   const [results, setResults] = useState<TestResult[] | null>(null);
   const [isRunning, setIsRunning] = useState(false);
   const [aiOverview, setAiOverview] = useState<AIOverview>({ status: "idle" });
