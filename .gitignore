@@ -23,3 +23,7 @@ Thumbs.db
 # Editor files
 .vscode/
 .idea/
+
+frontend/certs/*
+
+docker-compose.override.yml
