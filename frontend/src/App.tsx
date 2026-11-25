@@ -7,14 +7,14 @@ import Video from "./pages/lesson/Video"
 import MainLayout from "./layouts/MainLayout"
 import LessonLayout from "./layouts/LessonLayout"
 import Problem from "./pages/lesson/Problem"
-import { ProtectRoutes } from "./components/auth/ProtectRoutes"
-import { RootRedirect } from "./components/auth/RootRedirect"
+import ProtectRoutes from "./components/auth/ProtectRoutes"
+import RootRedirect from "./components/auth/RootRedirect"
 
 function App() {
   return (
     <Routes>
       <Route path="/" element={<RootRedirect />} />
-      <Route path="/*" element={<Navigate to="/home" replace />} />
+      <Route path="/*" element={<Navigate to="/" replace />} />
       <Route element={<MainLayout />}>
         <Route path="/home" element={<Home />} />
       </Route>

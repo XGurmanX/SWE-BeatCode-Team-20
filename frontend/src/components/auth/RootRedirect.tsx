@@ -2,7 +2,7 @@ import { useAuth0 } from "@auth0/auth0-react"
 import { useNavigate } from "react-router"
 import { useEffect, useRef } from "react"
 
-export function RootRedirect() {
+export default function RootRedirect() {
   const { isLoading } = useAuth0()
   const navigate = useNavigate()
   const hasRedirected = useRef(false)

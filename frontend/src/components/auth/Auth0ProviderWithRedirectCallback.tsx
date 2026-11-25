@@ -2,7 +2,7 @@ import { Auth0Provider, type AppState } from '@auth0/auth0-react'
 
 type Auth0ProviderProps = React.ComponentProps<typeof Auth0Provider>
 
-export function Auth0ProviderWithRedirectCallback({ children, ...props }: Auth0ProviderProps) {
+export default function Auth0ProviderWithRedirectCallback({ children, ...props }: Auth0ProviderProps) {
   const onRedirectCallback = (appState: AppState | undefined) => {
     const returnTo = appState?.returnTo
     if (returnTo?.startsWith('/') && !returnTo.startsWith('//')) {
