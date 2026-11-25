@@ -11,6 +11,8 @@ createRoot(document.getElementById('root')!).render(
       <Auth0ProviderWithRedirectCallback
         domain={import.meta.env.VITE_AUTH0_DOMAIN}
         clientId={import.meta.env.VITE_AUTH0_CLIENT_ID}
+        useRefreshTokens={true}
+        cacheLocation='localstorage'
         authorizationParams={{
           audience: import.meta.env.VITE_AUTH0_AUDIENCE,
           redirect_uri: window.location.origin,
