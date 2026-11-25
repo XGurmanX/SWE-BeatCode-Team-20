@@ -5,7 +5,8 @@ import ProblemExplanation from "../../components/exercise/ProblemExplanation";
 import { mockAIOverview, mockProblem, mockTestCases } from "../../testData/exerciseData";
 import type { AIOverview, ResultsTab } from "../../testData/exerciseTypes";
 import { useVerticalSplit } from "../../components/exercise/useVerticalSplit";
-import getDispatcherResults from "../../scripts/exercise/getDispatcherResults"
+import getDispatcherResultsRun from "../../scripts/exercise/getDispatcherResultsRun"
+import getDispatcherResultsSubmit from "../../scripts/exercise/getDispatcherResultsSubmit";
 import type { SandboxRunnerExecResult } from "../../testData/dispatcherAPITypes";
 
 // Monaco theme. Colours live as CSS variables in index.css (:root, --editor-*).
@@ -73,12 +74,12 @@ const EDITOR_OPTIONS: EditorProps["options"] = {
 };
 
 
-function Problem() {
+export default function Problem() {
   const starterCode = "";
   const [code, setCode] = useState(starterCode);
 
   const [dispatcherData, setDispatcherData] = useState<SandboxRunnerExecResult | null>(null);
-  const [runState, setRunState] = useState<"idle" | "running" | "done" | "requestError">("idle");
+  const [runState, setRunState] = useState<"idle" | "running" | "done" | "requestError" | "submitting">("idle");
   // const [requestErrorMessage, setRequestErrorMessage] = useState("");
 
   const [aiOverview, setAiOverview] = useState<AIOverview>({ status: "idle" });
@@ -86,14 +87,32 @@ function Problem() {
   const { setContainer, topStyle, bottomStyle, handleProps } = useVerticalSplit({ initial: 2 / 3, min: 0.25, max: 0.85 });
 
 
-  // TODO: replace with the real run endpoint (POST `code`, get back TestResult[]).
   const handleRun = async () => {
     setRunState("running")
     setActiveTab("output")
 
     try {
 
-      const data = await getDispatcherResults("stringConcatenation", "js", code)
+      const data = await getDispatcherResultsRun("stringConcatenation", "js", code)
+      setDispatcherData(data)
+      setRunState("done")
+
+
+    } catch (err) {
+
+      console.log(err)
+      setRunState("requestError")
+
+    }
+  };
+
+  const handleSubmit = async () => {
+    setRunState("submitting")
+    setActiveTab("output")
+
+    try {
+
+      const data = await getDispatcherResultsSubmit("stringConcatenation", "js", code)
       setDispatcherData(data)
       setRunState("done")
 
@@ -131,18 +150,19 @@ function Problem() {
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => setCode(starterCode)}
+                onClick={handleRun}
                 className="rounded-md px-3 py-1.5 text-sm text-muted transition-colors hover:bg-border/50 hover:text-text"
+                disabled={runState == "submitting" || runState == "running"}
               >
-                Reset
+                {runState == "running" ? "Running..." : "Run"}
               </button>
               <button
                 type="button"
-                onClick={handleRun}
-                disabled={runState == "running"}
+                onClick={handleSubmit}
+                disabled={runState == "submitting" || runState == "running"}
                 className="rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {runState == "running" ? "Running…" : "Run"}
+                {runState == "submitting" ? "Submitting…" : "Submit"}
               </button>
             </div>
           </div>
@@ -185,5 +205,3 @@ function Problem() {
     </div>
   );
 }
-
-export default Problem;

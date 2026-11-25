@@ -9,6 +9,7 @@ import Running from "./outputtab/Running";
 import RunFailure from "./outputtab/RunFailure";
 import RequestFailed from "./outputtab/RequestFailed";
 import CrashedTestCase from "./outputtab/CrashedTestCase";
+import TotalTestCasesPassed from "./outputtab/TotalTestCasesPassed";
 import type { SandboxRunnerExecResult } from "../../../../dispatcher/src/sandboxTypes";
 
 
@@ -23,6 +24,8 @@ export default function OutputTab({ dispatcherData, runState = "idle" }: OutputT
         return <Idle />;
       case "running": 
         return <Running />;
+      case "submitting":
+        return <Running />
       case "requestError":   
         return <RequestFailed />;
       case "done":
@@ -46,6 +49,7 @@ export default function OutputTab({ dispatcherData, runState = "idle" }: OutputT
           //All test cases passed. Display the test cases that were returned
            return (
           <div>
+            <TotalTestCasesPassed numTestCasesPassed={dispatcherData.numTestCasesPassed} numTestCases={dispatcherData.numTestCases} />
             {dispatcherData.testCaseResults.map((tc, i) =>
               tc.status === "pass" && <PassedTestCase key={i} result={tc} />
             )}

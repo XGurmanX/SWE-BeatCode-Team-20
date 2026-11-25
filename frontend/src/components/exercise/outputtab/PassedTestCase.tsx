@@ -1,14 +1,14 @@
 import type { TestCaseResultNoError } from "../../../../../dispatcher/src/sandboxTypes"
 
 interface PassedTestCaseProps {
-    result: TestCaseResultNoError
+    result: TestCaseResultNoError,
 }
 
 export default function PassedTestCase({result}: PassedTestCaseProps) {
     const { testName, input, expected, actual } = result;
 
     return (
-        <div>
+        <div>            
             <h3>{testName}</h3>
             <h3>Passed</h3>
 
