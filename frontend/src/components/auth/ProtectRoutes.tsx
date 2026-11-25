@@ -5,4 +5,4 @@ const ProtectRoutes = withAuthenticationRequired(() => <Outlet />, {
   onRedirecting: () => <div>Redirecting to login...</div>,
 });
 
-export { ProtectRoutes }
+export default ProtectRoutes
