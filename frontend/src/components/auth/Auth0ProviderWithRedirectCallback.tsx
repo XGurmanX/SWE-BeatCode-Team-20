@@ -1,12 +1,13 @@
 import { Auth0Provider, type AppState } from '@auth0/auth0-react'
-import { useNavigate } from 'react-router'
 
 type Auth0ProviderProps = React.ComponentProps<typeof Auth0Provider>
 
 export function Auth0ProviderWithRedirectCallback({ children, ...props }: Auth0ProviderProps) {
-  const navigate = useNavigate()
   const onRedirectCallback = (appState: AppState | undefined) => {
-    navigate((appState && appState.returnTo) || window.location.pathname)
+    const returnTo = appState?.returnTo
+    if (returnTo?.startsWith('/') && !returnTo.startsWith('//')) {
+      window.sessionStorage.setItem('authReturnTo', returnTo)
+    }
   }
   return (
     <Auth0Provider

@@ -8,13 +8,7 @@ import MainLayout from "./layouts/MainLayout"
 import LessonLayout from "./layouts/LessonLayout"
 import Problem from "./pages/lesson/Problem"
 import { ProtectRoutes } from "./components/auth/ProtectRoutes"
-import { useAuth0 } from "@auth0/auth0-react"
-
-function RootRedirect() {
-  const { isLoading } = useAuth0()
-
-  return isLoading ? null : <Navigate to="/home" replace />
-}
+import { RootRedirect } from "./components/auth/RootRedirect"
 
 function App() {
   return (
