@@ -8,12 +8,24 @@ import MainLayout from "./layouts/MainLayout"
 import LessonLayout from "./layouts/LessonLayout"
 import Problem from "./pages/lesson/Problem"
 import { ProtectRoutes } from "./components/auth/ProtectRoutes"
+import { useAuth0 } from "@auth0/auth0-react"
+
+function RootRedirect() {
+  const { isLoading } = useAuth0()
+
+  return isLoading ? null : <Navigate to="/home" replace />
+}
 
 function App() {
   return (
     <Routes>
-      <Route element={<ProtectRoutes />}>
+      <Route path="/" element={<RootRedirect />} />
+      <Route path="/*" element={<Navigate to="/home" replace />} />
+      <Route element={<MainLayout />}>
+        <Route path="/home" element={<Home />} />
+      </Route>
 
+      <Route element={<ProtectRoutes />}>
         <Route element={<MainLayout />}>
           <Route path="/explore" element={<Explore />} />
           <Route path="/problems" element={<Problems />} />
@@ -25,12 +37,6 @@ function App() {
           <Route path="example" element={<Video />}></Route>
           <Route path="problem/:problemId" element={<Problem />}></Route>
         </Route>
-      </Route>
-
-      <Route element={<MainLayout />}>
-        <Route path="/home" element={<Home />} />
-        <Route path="/" element={<Navigate to="/home" replace />} />
-        <Route path="*" element={<Navigate to="/home" replace />} />
       </Route>
     </Routes>
   )
