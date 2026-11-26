@@ -1,8 +1,10 @@
 import AIOverviewTab from "./AioverviewTab";
 import OutputTab from "./OutputTab";
 import TestCasesTab from "./TestcasesTab";
-import type { AIOverview, ResultsTab, TestCase } from "../../testData/exerciseTypes";
+import type { ResultsTab, TestCase } from "../../testData/exerciseTypes";
 import type { SandboxRunnerExecResult } from "../../testData/dispatcherAPITypes";
+import type { AIOverview } from "../../hooks/useAIOverview";
+import type { ProblemPageExecuteState, ProblemPageReviewState } from "../../pages/lesson/Problem";
 
 const TABS: { id: ResultsTab; label: string }[] = [
   { id: "testcases", label: "Test Cases" },
@@ -13,9 +15,9 @@ const TABS: { id: ResultsTab; label: string }[] = [
 interface ConsolePanelProps {
   testCases?: TestCase[];
   dispatcherData: SandboxRunnerExecResult | null;
-  runState: string;
+  executeState: ProblemPageExecuteState;
+  reviewState: ProblemPageReviewState;
   aiOverview?: AIOverview | null;
-  onRequestAIOverview?: () => void;
   activeTab: ResultsTab;
   onTabChange: (tab: ResultsTab) => void;
 }
@@ -24,9 +26,9 @@ interface ConsolePanelProps {
 export default function ConsolePanel({
   testCases = [],
   dispatcherData,
-  runState,
+  executeState,
+  reviewState,
   aiOverview,
-  onRequestAIOverview,
   activeTab,
   onTabChange,
 }: ConsolePanelProps) {
@@ -58,10 +60,10 @@ export default function ConsolePanel({
           <TestCasesTab testCases={testCases} />
         </div>
         <div className="h-full" hidden={activeTab !== "output"}>
-          <OutputTab dispatcherData={dispatcherData} runState={runState} />
+          <OutputTab dispatcherData={dispatcherData} runState={executeState} />
         </div>
         <div className="h-full" hidden={activeTab !== "ai"}>
-          <AIOverviewTab overview={aiOverview} onRequest={onRequestAIOverview} />
+          <AIOverviewTab aiOverviewData={aiOverview} state={reviewState} />
         </div>
       </div>
     </div>

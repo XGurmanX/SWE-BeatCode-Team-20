@@ -1,19 +1,19 @@
 import type { UnitOverview } from "../testData/unitOverData";
 import { useEffect, useState } from "react";
-import { useApi } from "./useApi";
+import { useBackend } from "./useBackend";
 
 
 export default function useUnitOverview(unitId: string) {
     const [status, setStatus] = useState<"Running" | "Finished" | "Error">("Running");
     const [unitOverview, setUnitOverview] = useState<UnitOverview | null>(null);
-    const {apiFetch} = useApi();
+    const {backendFetch} = useBackend();
 
     useEffect(() => {
         async function load() {
             setStatus("Running");
 
             try {
-                const data = await apiFetch<UnitOverview>(`/units/${unitId}/overview`, "GET");
+                const data = await backendFetch<UnitOverview>(`/api/units/${unitId}/overview`, "GET");
                 setUnitOverview(data);
                 setStatus("Finished");
             } catch (err) {
@@ -23,7 +23,7 @@ export default function useUnitOverview(unitId: string) {
         }
 
         load();
-    }, [unitId, apiFetch]);
+    }, [unitId, backendFetch]);
 
     return { unitOverview, status };
 }

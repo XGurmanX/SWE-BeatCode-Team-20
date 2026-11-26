@@ -2,15 +2,18 @@ import Editor, { type BeforeMount, type EditorProps } from "@monaco-editor/react
 import { useState } from "react";
 import ConsolePanel from "../../components/exercise/ConsolePanel";
 import ProblemExplanation from "../../components/exercise/ProblemExplanation";
-import { mockAIOverview, mockTestCases } from "../../testData/exerciseData";
-import type { AIOverview, ResultsTab } from "../../testData/exerciseTypes";
+import { mockTestCases } from "../../testData/exerciseData";
+import type { ResultsTab } from "../../testData/exerciseTypes";
 import { useVerticalSplit } from "../../components/exercise/useVerticalSplit";
-import getDispatcherResultsRun from "../../scripts/exercise/getDispatcherResultsRun"
-import getDispatcherResultsSubmit from "../../scripts/exercise/getDispatcherResultsSubmit";
 import type { SandboxRunnerExecResult } from "../../testData/dispatcherAPITypes";
 import useExerciseOverview from "../../hooks/useExerciseOverview";
 import { useParams } from "react-router"
 import { Spinner } from "../../components/exercise/PanelParts";
+import { useRunButton } from "../../hooks/useRunButton";
+import type{ AIOverview } from "../../hooks/useAIOverview";
+import useAIOverviewButton from "../../hooks/useAIOverviewButton";
+import { useSubmitButton } from "../../hooks/useSubmitButton";
+
 
 // Monaco theme. Colours live as CSS variables in index.css (:root, --editor-*).
 const EDITOR_THEME = "beatcode-dark";
@@ -77,65 +80,38 @@ const EDITOR_OPTIONS: EditorProps["options"] = {
 };
 
 
+export type ProblemPageExecuteState = "idle" | "running" | "done" | "requestError" | "submitting"
+export type ProblemPageReviewState = "idle" | "reviewing" | "done" | "requestError"
+
+
 export default function Problem() {
   const starterCode = "";
   const [code, setCode] = useState(starterCode);
   const { unitId = "", lessonId = "", problemId = "" } = useParams();
   const { exerciseOverview, status: exerciseStatus } = useExerciseOverview(unitId, lessonId, problemId);
   const [dispatcherData, setDispatcherData] = useState<SandboxRunnerExecResult | null>(null);
-  const [runState, setRunState] = useState<"idle" | "running" | "done" | "requestError" | "submitting">("idle");
-  // const [requestErrorMessage, setRequestErrorMessage] = useState("");
-
-  const [aiOverview, setAiOverview] = useState<AIOverview>({ status: "idle" });
+  const [executeState, setExecuteState] = useState<ProblemPageExecuteState>("idle");
+  const [reviewState, setReviewState] = useState<ProblemPageReviewState>("idle");
+  const [aiOverview, setAIOverview] = useState<AIOverview|null>(null);
   const [activeTab, setActiveTab] = useState<ResultsTab>("testcases");
   const { setContainer, topStyle, bottomStyle, handleProps } = useVerticalSplit({ initial: 2 / 3, min: 0.25, max: 0.85 });
-
-
-
-
-  const handleRun = async () => {
-    setRunState("running")
-    setActiveTab("output")
-
-    try {
-
-      const data = await getDispatcherResultsRun("stringConcatenation", "js", code)
-      setDispatcherData(data)
-      setRunState("done")
-
-
-    } catch (err) {
-
-      console.log(err)
-      setRunState("requestError")
-
-    }
-  };
-
-  const handleSubmit = async () => {
-    setRunState("submitting")
-    setActiveTab("output")
-
-    try {
-
-      const data = await getDispatcherResultsSubmit("stringConcatenation", "js", code)
-      setDispatcherData(data)
-      setRunState("done")
-
-
-    } catch (err) {
-
-      console.log(err)
-      setRunState("requestError")
-
-    }
-  };
-
-  // TODO: replace with the real AI overview endpoint.
-  const handleRequestAIOverview = () => {
-    setAiOverview({ status: "loading" });
-    setTimeout(() => setAiOverview(mockAIOverview), 1200);
-  };
+  const { handleRun } = useRunButton({
+    questionId: "stringConcatenation",
+    language: "js",
+    setRunState: setExecuteState,
+    onResult: setDispatcherData,
+    setActiveTab,
+    runTab: "output",
+  });
+  const { handleSubmit } = useSubmitButton({
+    questionId: "stringConcatenation",
+    language: "js",
+    setRunState: setExecuteState,
+    onResult: setDispatcherData,
+    setActiveTab,
+    runTab: "output",
+  });
+  const {handleAIOverview} = useAIOverviewButton({unitId, lessonId, problemId, setRunState: setReviewState, onResult: setAIOverview, setActiveTab, runTab: "ai"})
 
   return (
     <div className="flex h-full gap-2 p-2">
@@ -163,19 +139,27 @@ export default function Problem() {
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={handleRun}
+                onClick={()=>{handleAIOverview(code, "js")}}
                 className="rounded-md px-3 py-1.5 text-sm text-muted transition-colors hover:bg-border/50 hover:text-text"
-                disabled={runState == "submitting" || runState == "running"}
+                disabled={executeState == "submitting" || executeState == "running" || reviewState == "reviewing"}
               >
-                {runState == "running" ? "Running..." : "Run"}
+                {reviewState == "reviewing" ? "Reviewing..." : "Review"}
               </button>
               <button
                 type="button"
-                onClick={handleSubmit}
-                disabled={runState == "submitting" || runState == "running"}
+                onClick={()=>{handleRun(code)}}
+                className="rounded-md px-3 py-1.5 text-sm text-muted transition-colors hover:bg-border/50 hover:text-text"
+                disabled={executeState == "submitting" || executeState == "running" || reviewState == "reviewing"}
+              >
+                {executeState == "running" ? "Running..." : "Run"}
+              </button>
+              <button
+                type="button"
+                onClick={()=>handleSubmit(code)}
+                disabled={executeState == "submitting" || executeState == "running" || reviewState == "reviewing"}
                 className="rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {runState == "submitting" ? "Submitting…" : "Submit"}
+                {executeState == "submitting" ? "Submitting…" : "Submit"}
               </button>
             </div>
           </div>
@@ -207,9 +191,9 @@ export default function Problem() {
           <ConsolePanel
             testCases={mockTestCases}
             dispatcherData={dispatcherData}
-            runState={runState }
+            executeState={executeState}
+            reviewState={reviewState}
             aiOverview={aiOverview}
-            onRequestAIOverview={handleRequestAIOverview}
             activeTab={activeTab}
             onTabChange={setActiveTab}
           />

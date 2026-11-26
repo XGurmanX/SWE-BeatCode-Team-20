@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useApi } from "./useApi";
+import { useBackend } from "./useBackend";
 import type { Prerequisite } from "../testData/reactFlowNodes";
 
 export type PrerequisitesResponse = {
@@ -9,14 +9,14 @@ export type PrerequisitesResponse = {
 export default function useUnits(userId: string) {
     const [status, setStatus] = useState<"Running" | "Finished" | "Error">("Running");
     const [prerequisites, setPrerequisites] = useState<Prerequisite[] | null>(null);
-    const {apiFetch} = useApi();
+    const {backendFetch} = useBackend();
 
     useEffect(() => {
         async function load() {
             setStatus("Running");
 
             try {
-                const data = await apiFetch<PrerequisitesResponse>(`/prerequisites`, "GET");
+                const data = await backendFetch<PrerequisitesResponse>(`/api/prerequisites`, "GET");
                 setPrerequisites(data.prerequisites);
                 setStatus("Finished");
             } catch (err) {
@@ -26,7 +26,7 @@ export default function useUnits(userId: string) {
         }
 
         load();
-    }, [userId, apiFetch]);
+    }, [userId, backendFetch]);
 
     return { prerequisites, status };
 }

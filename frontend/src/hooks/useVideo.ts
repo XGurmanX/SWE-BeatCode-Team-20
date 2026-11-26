@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useApi } from "./useApi";
+import { useBackend } from "./useBackend";
 
 export type Video = {
     id: string,
@@ -9,14 +9,14 @@ export type Video = {
 export default function useVideo(unitId: string | null, lessonId: string | null) {
     const [status, setStatus] = useState<"Running" | "Finished" | "Error">("Running");
     const [video, setVideo] = useState<Video | null>(null);
-    const {apiFetch} = useApi();
+    const {backendFetch} = useBackend();
 
     useEffect(() => {
         async function load() {
             setStatus("Running");
 
             try {
-                const data = await apiFetch<Video>(`/units/${unitId}/lessons/${lessonId}/video`, "GET");
+                const data = await backendFetch<Video>(`/api/units/${unitId}/lessons/${lessonId}/video`, "GET");
                 setVideo(data);
                 setStatus("Finished");
             } catch (err) {
@@ -26,7 +26,7 @@ export default function useVideo(unitId: string | null, lessonId: string | null)
         }
 
         load();
-    }, [apiFetch, unitId, lessonId]);
+    }, [backendFetch, unitId, lessonId]);
 
     return { video, status };
 }

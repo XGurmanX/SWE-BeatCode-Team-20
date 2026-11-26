@@ -11,11 +11,12 @@ import RequestFailed from "./outputtab/RequestFailed";
 import CrashedTestCase from "./outputtab/CrashedTestCase";
 import TotalTestCasesPassed from "./outputtab/TotalTestCasesPassed";
 import type { SandboxRunnerExecResult } from "../../../../dispatcher/src/sandboxTypes";
+import type { ProblemPageExecuteState } from "../../pages/lesson/Problem";
 
 
 interface OutputTabProps {
   dispatcherData?: SandboxRunnerExecResult | null;
-  runState?: string;
+  runState?: ProblemPageExecuteState;
 }
 
 export default function OutputTab({ dispatcherData, runState = "idle" }: OutputTabProps) {
