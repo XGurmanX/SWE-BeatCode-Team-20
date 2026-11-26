@@ -2,15 +2,6 @@
 name: beatcode
 
 services:
-  # Your existing test website
-  beatcode-test:
-    build:
-      context: ./test-site
-      dockerfile: Dockerfile
-    restart: unless-stopped
-    expose:
-      - "80"
-
   # Shared MySQL database
   mysql:
     image: mysql:8.4
@@ -22,8 +13,8 @@ services:
       MYSQL_PASSWORD: ${MYSQL_PASSWORD}
     volumes:
       - mysql_data:/var/lib/mysql
-      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
-      - ./database/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+      - ./backend/database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./backend/database/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
     healthcheck:
       test:
         - CMD-SHELL
@@ -42,10 +33,10 @@ services:
       VITE_AUTH0_CLIENT_ID: ${AUTH0_CLIENT_ID}
       VITE_AUTH0_AUDIENCE: ${AUTH0_AUDIENCE}
       API_PROXY_TARGET: http://gateway
-    expose:
-      - "5173"
     depends_on:
       - gateway
+    ports:
+      - "5173:5173"
 
   # VM dispatcher
   dispatcher:
@@ -82,6 +73,8 @@ services:
       MYSQL_USER: ${MYSQL_USER:-beatcode}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD}
       AUTH0_DOMAIN: ${AUTH0_DOMAIN}
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
 
   # Nginx API gateway
   gateway:
