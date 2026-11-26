@@ -1,6 +1,5 @@
 
 import express from 'express';
-import { fileURLToPath } from 'node:url';
 
 import { requireUser } from './middleware/requireUser.js';
 import { pool } from './db.js';
@@ -9,6 +8,7 @@ import meRouter from './routes/me.js';
 import unitsRouter from './routes/units.js';
 import learningPathRouter from './routes/learningPath.js';
 import prerequisitesRouter from './routes/prerequisites.js';
+import publicAssetsRouter from './routes/publicAssets.js';
 
 const app = express();
 const port = Number(process.env.PORT) || 1234;
@@ -26,12 +26,8 @@ app.get('/health', async (_req, res) => {
     }
 });
 
-// Public static assets (e.g. logo for the Auth0 login page). Mounted before
-// requireUser so they can be fetched without a token.
-app.use('/api/public', express.static(fileURLToPath(new URL('../public', import.meta.url)), {
-  maxAge: '1d',
-  fallthrough: false,
-}));
+// Public assets (no auth). Must be mounted before requireUser.
+app.use('/api/public', publicAssetsRouter);
 
 // Authentication for all API routes
 app.use('/api', requireUser);
