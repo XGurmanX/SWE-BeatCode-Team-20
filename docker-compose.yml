@@ -34,20 +34,35 @@ services:
       VITE_AUTH0_AUDIENCE: ${AUTH0_AUDIENCE}
       API_PROXY_TARGET: http://gateway
     depends_on:
-      - gateway
+      gateway:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "NODE_TLS_REJECT_UNAUTHORIZED=0 node -e \"const f=p=>fetch(p+'://127.0.0.1:5173/');f('https').catch(()=>f('http')).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
     ports:
       - "5173:5173"
 
   # VM dispatcher
+  # http://dispatcher
   dispatcher:
     build: ./dispatcher
     restart: unless-stopped
     environment:
-      LISTEN_ADDRESS: /data/dispatcher.sock
+      LISTEN_PORT: "2000"
+    ports:
+    - "2000:2000"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
-      - dispatcher_data:/data
       - /tmp/beatcode-dispatcher-source:/tmp/beatcode-dispatcher-source
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:2000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
 
   # Authentication service
   auth:
@@ -57,6 +72,12 @@ services:
       AUTH0_DOMAIN: ${AUTH0_DOMAIN}
       AUTH0_AUDIENCE: ${AUTH0_AUDIENCE}
       PORT: 3000
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
 
   # Application backend
   backend:
@@ -75,16 +96,32 @@ services:
       AUTH0_DOMAIN: ${AUTH0_DOMAIN}
       GEMINI_API_KEY: ${GEMINI_API_KEY}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:1234/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
 
   # Nginx API gateway
   gateway:
     image: nginx:stable
     restart: unless-stopped
     depends_on:
-      - auth
-      - backend
+      auth:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+      dispatcher:
+        condition: service_healthy
     volumes:
       - ./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://127.0.0.1/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
     ports:
       - "8089:80"
 
