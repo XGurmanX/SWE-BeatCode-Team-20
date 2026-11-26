@@ -5,29 +5,71 @@ const router = Router();
 
 // POST /api/ai/feedback
 router.post('/feedback', async (req, res) => {
+  const {
+    unitId,
+    lessonId,
+    problemId,
+    code,
+    language,
+  } = req.body || {};
+
+  // Validate request fields.
   if (
-    !req.body ||
-    typeof req.body !== 'object' ||
-    Array.isArray(req.body) ||
-    Object.keys(req.body).length === 0
+    typeof unitId !== 'string' ||
+    !unitId.trim() ||
+    typeof lessonId !== 'string' ||
+    !lessonId.trim() ||
+    !Number.isInteger(problemId) ||
+    problemId < 0 ||
+    typeof code !== 'string' ||
+    !code.trim() ||
+    typeof language !== 'string' ||
+    !language.trim()
   ) {
     return res.status(400).json({
-      error: 'Invalid request data',
+      error: 'Invalid or missing request fields',
     });
   }
 
-  if (JSON.stringify(req.body).length > 50000) {
+  // Validate input sizes.
+  if (
+    code.length > 20000 ||
+    unitId.length > 100 ||
+    lessonId.length > 100 ||
+    language.length > 50
+  ) {
     return res.status(413).json({
-      error: 'Request is too large',
+      error: 'Request data is too large',
     });
   }
 
   try {
-    const feedback = await generateFeedback(req.body);
+    const feedback = await generateFeedback({
+      unitId,
+      lessonId,
+      problemId,
+      code,
+      language,
+    });
 
     res.json(feedback);
   } catch (error) {
-    console.error('AI request failed:', error.status || error.name);
+    console.error(
+      'AI feedback failed:',
+      error.status || error.name
+    );
+
+    if (error.status === 404) {
+      return res.status(404).json({
+        error: 'Problem description not found',
+      });
+    }
+
+    if (error.status === 409) {
+      return res.status(409).json({
+        error: 'Multiple matching problems found',
+      });
+    }
 
     if (error.status === 429) {
       return res.status(429).json({
