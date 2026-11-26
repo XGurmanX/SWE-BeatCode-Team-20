@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import InlineText, { RichText } from "./InlineText";
-import { EmptyState, PrimaryButton, Spinner } from "./Panelparts";
+import { EmptyState, PrimaryButton, Spinner } from "./PanelParts";
 import type { AIOverview, Complexity } from "../../testData/exerciseTypes";
 
 interface AIOverviewTabProps {
