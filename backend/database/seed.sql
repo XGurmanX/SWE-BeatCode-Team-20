@@ -1,7 +1,15 @@
+
 USE beatcode;
 
--- Seed curriculum data only. Real user progress is created after Auth0 login.
-INSERT INTO units (unit_id, slug, title, description) VALUES (1, 'arrays', 'Arrays', 'Master the most fundamental data structure in programming. Learn how arrays are stored in memory, how to traverse and manipulate them efficiently, and the core patterns that unlock hundreds of interview problems.');
+-- Seed curriculum data only.
+-- Existing user accounts and progress are preserved.
+
+INSERT INTO units (unit_id, slug, title, description) VALUES
+  (1, 'arrays', 'Arrays', 'Master the most fundamental data structure in programming. Learn how arrays are stored in memory, how to traverse and manipulate them efficiently, and the core patterns that unlock hundreds of interview problems.')
+ON DUPLICATE KEY UPDATE
+  title = VALUES(title),
+  description = VALUES(description);
+
 
 INSERT INTO lessons (lesson_id, unit_id, slug, title, description, time_estimate, planned_questions) VALUES
   (1, 1, 'array-basics', 'Array Fundamentals', 'Understand how arrays work under the hood: contiguous memory, indexing, and the time complexity of common operations like access, insertion, and deletion.', 20, 3),
@@ -13,9 +21,20 @@ INSERT INTO lessons (lesson_id, unit_id, slug, title, description, time_estimate
   (7, 1, 'array-sorting', 'Sorting-Based Techniques', 'Learn when sorting first simplifies a problem. Cover built-in sorts, custom comparators, merging intervals, and the trade-offs of O(n log n) preprocessing.', 35, 3),
   (8, 1, 'array-in-place', 'In-Place Manipulation', 'Modify arrays without extra space: rotating, partitioning, moving zeroes, and the Dutch National Flag algorithm.', 30, 3),
   (9, 1, 'array-2d', '2D Arrays & Matrices', 'Navigate grids row by row and column by column. Solve spiral traversal, matrix rotation, and set-matrix-zeroes problems.', 45, 3),
-  (10, 1, 'array-review', 'Unit Review: Mixed Practice', 'Put it all together with a mixed set of problems that require choosing the right array technique on your own.', 60, 3);
+  (10, 1, 'array-review', 'Unit Review: Mixed Practice', 'Put it all together with a mixed set of problems that require choosing the right array technique on your own.', 60, 3)
+ON DUPLICATE KEY UPDATE
+  title = VALUES(title),
+  description = VALUES(description),
+  time_estimate = VALUES(time_estimate),
+  planned_questions = VALUES(planned_questions);
 
-INSERT INTO lesson_videos (lesson_id, video_id, title) VALUES (1, 'O9v10jQkm5c', 'Array Fundamentals - Video');
+
+INSERT INTO lesson_videos (lesson_id, video_id, title) VALUES
+  (1, 'O9v10jQkm5c', 'Array Fundamentals - Video')
+ON DUPLICATE KEY UPDATE
+  video_id = VALUES(video_id),
+  title = VALUES(title);
+
 
 INSERT INTO learning_topics (slug, title, lessons_total) VALUES
   ('arrays', 'Arrays & Hashing', 3),
@@ -35,7 +54,11 @@ INSERT INTO learning_topics (slug, title, lessons_total) VALUES
   ('advanced-graphs', 'Advanced Graphs', 4),
   ('2d-dp', '2-D Dynamic Programming', 4),
   ('bit-manipulation', 'Bit Manipulation', 2),
-  ('math', 'Math & Geometry', 3);
+  ('math', 'Math & Geometry', 3)
+ON DUPLICATE KEY UPDATE
+  title = VALUES(title),
+  lessons_total = VALUES(lessons_total);
+
 
 INSERT INTO prerequisites (prerequisite_slug, topic_slug) VALUES
   ('arrays', 'two-pointer'),
@@ -57,25 +80,70 @@ INSERT INTO prerequisites (prerequisite_slug, topic_slug) VALUES
   ('graphs', '2d-dp'),
   ('1d-dp', '2d-dp'),
   ('1d-dp', 'bit-manipulation'),
-  ('bit-manipulation', 'math');
+  ('bit-manipulation', 'math')
+ON DUPLICATE KEY UPDATE
+  prerequisite_slug = VALUES(prerequisite_slug);
 
--- Two Sum is the only exercise fully defined in the uploaded exerciseData.ts.
--- Other lessons retain planned_questions = 3, but no fictional exercise content is seeded.
--- Find the parent lesson by unit/lesson slugs, avoiding hardcoded numeric IDs.
-INSERT INTO exercises (lesson_id, slug, number, title, difficulty, tags, description, examples, constraints_json)
-SELECT l.lesson_id, 'two-sum', 1, 'Two Sum', 'Easy', '["Array", "Hash Table"]', 'Given an array of integers `nums` and an integer `target`, return the indices of the two numbers that add up to `target`.
+
+-- Two Sum exercise.
+-- Find the parent lesson using unit and lesson slugs.
+
+INSERT INTO exercises (
+  lesson_id,
+  slug,
+  number,
+  title,
+  difficulty,
+  tags,
+  description,
+  examples,
+  constraints_json
+)
+SELECT
+  l.lesson_id,
+  'two-sum',
+  1,
+  'Two Sum',
+  'Easy',
+  '["Array", "Hash Table"]',
+  'Given an array of integers `nums` and an integer `target`, return the indices of the two numbers that add up to `target`.
 
 Each input has exactly one solution, and you can''t use the same element twice.
 
-The answer can be returned in any order.', '[{"input": "nums = [2,7,11,15], target = 9", "output": "[0,1]", "explanation": "nums[0] + nums[1] = 2 + 7 = 9, so we return [0, 1]."}, {"input": "nums = [3,2,4], target = 6", "output": "[1,2]"}]', '["`2 <= nums.length <= 10^4`", "`-10^9 <= nums[i] <= 10^9`", "`-10^9 <= target <= 10^9`", "Only one valid answer exists."]'
+The answer can be returned in any order.',
+  '[{"input": "nums = [2,7,11,15], target = 9", "output": "[0,1]", "explanation": "nums[0] + nums[1] = 2 + 7 = 9, so we return [0, 1]."}, {"input": "nums = [3,2,4], target = 6", "output": "[1,2]"}]',
+  '["`2 <= nums.length <= 10^4`", "`-10^9 <= nums[i] <= 10^9`", "`-10^9 <= target <= 10^9`", "Only one valid answer exists."]'
 FROM lessons AS l
 JOIN units AS u ON u.unit_id = l.unit_id
-WHERE u.slug = 'arrays' AND l.slug = 'array-basics';
+WHERE u.slug = 'arrays'
+  AND l.slug = 'array-basics'
+ON DUPLICATE KEY UPDATE
+  number = VALUES(number),
+  title = VALUES(title),
+  difficulty = VALUES(difficulty),
+  tags = VALUES(tags),
+  description = VALUES(description),
+  examples = VALUES(examples),
+  constraints_json = VALUES(constraints_json);
 
--- Reuse the auto-generated exercise ID instead of assuming it is 1.
-SET @two_sum_exercise_id = LAST_INSERT_ID();
+
+-- Retrieve the exercise ID whether newly inserted or already existing.
+
+SET @two_sum_exercise_id = (
+  SELECT e.exercise_id
+  FROM exercises AS e
+  JOIN lessons AS l ON e.lesson_id = l.lesson_id
+  JOIN units AS u ON l.unit_id = u.unit_id
+  WHERE u.slug = 'arrays'
+    AND l.slug = 'array-basics'
+    AND e.slug = 'two-sum'
+);
+
 
 INSERT INTO exercise_test_cases (id, exercise_id, input_data, expected) VALUES
   ('tc1', @two_sum_exercise_id, '{"nums": "[2,7,11,15]", "target": "9"}', '[0,1]'),
   ('tc2', @two_sum_exercise_id, '{"nums": "[3,2,4]", "target": "6"}', '[1,2]'),
-  ('tc3', @two_sum_exercise_id, '{"nums": "[3,3]", "target": "6"}', '[0,1]');
+  ('tc3', @two_sum_exercise_id, '{"nums": "[3,3]", "target": "6"}', '[0,1]')
+ON DUPLICATE KEY UPDATE
+  input_data = VALUES(input_data),
+  expected = VALUES(expected);
