@@ -17,4 +17,3 @@ const shutdownHandler = async () => {
 process
     .on("SIGINT", shutdownHandler)
     .on("SIGTERM", shutdownHandler);
-
