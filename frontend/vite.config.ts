@@ -24,7 +24,10 @@ export default defineConfig(({ command }) => {
       host: true,
       port: 5173,
       strictPort: true,
-      allowedHosts: ['dev-beatcode.gurmanpannu.dev'],
+      allowedHosts: [
+        'dev-beatcode.gurmanpannu.dev',
+        'beatcode.gurmanpannu.dev',
+      ],
       https,
       proxy: {
         '/api': {
