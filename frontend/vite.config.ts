@@ -3,6 +3,7 @@ import { defineConfig } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
 import fs from 'fs'
 
+// https://vite.dev/config/
 export default defineConfig(({ command }) => {
   const isDev = command === "serve"
   const https = isDev ? { 
