@@ -23,6 +23,11 @@ export default function useAIOverviewButton({unitId, lessonId, problemId, setRun
         setRunState("reviewing")
         setActiveTab(runTab)
 
+        if (code === null || code === undefined || code === "") {
+            setRunState("noCode")
+            return
+        }
+        
         try {
             const data = await runAIOverview({language, code})
             if (runId !== latestRun.current) return;
