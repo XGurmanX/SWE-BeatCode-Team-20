@@ -7,7 +7,7 @@ import { Spinner } from "../components/exercise/PanelParts"; //Yeah I'm being re
 
 
 function Explore() {
-    const {units, status: unitsStatus} = useUnits(); //User id is hardcoded for now.
+    const {units, status: unitsStatus} = useUnits();
     const {prerequisites, status: prerequisitesStatus} = usePrerequisites('test-user');
     const [searchParams, setSearchParams] = useSearchParams();
     const selectedUnit = searchParams.get("unit") ?? "arrays";
