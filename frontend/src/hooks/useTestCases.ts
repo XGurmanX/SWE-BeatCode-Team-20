@@ -14,13 +14,13 @@ export type TestCase = {
 
 
 interface UseTestCasesProps {
-    unitId: string,
-    lessonId: string,
-    questionId: string
+    unitId: string | undefined,
+    lessonId: string | undefined,
+    problemId: string | undefined
 } 
 
 
-export default function useTestCases({unitId, lessonId, questionId}: UseTestCasesProps) {
+export default function useTestCases({unitId, lessonId, problemId}: UseTestCasesProps) {
     const [state, setState] = useState<"Running" | "Finished" | "Error">("Running")
     const [testCases, setTestCases] = useState<TestCase[] | null>(null)
     const {backendFetch} = useBackend()
@@ -29,10 +29,11 @@ export default function useTestCases({unitId, lessonId, questionId}: UseTestCase
         async function load() {
             try {
                 setState("Running")
+                console.log(`Sending request ${unitId} ${lessonId} ${problemId}`)
                 const data = await backendFetch<TestCase[]>("/dispatcher/testCases", "PUT", {
                     unitId,
                     lessonId,
-                    questionId
+                    questionId: problemId
                 })
                 setTestCases(data)
                 setState("Finished")
@@ -43,7 +44,7 @@ export default function useTestCases({unitId, lessonId, questionId}: UseTestCase
         } 
 
         load()
-    },[unitId, lessonId, questionId, backendFetch])
+    },[unitId, lessonId, problemId, backendFetch])
 
     return {testCases, state}
 }

@@ -40,9 +40,9 @@ type LessonQuestionsIncompleteTestCases = Record<LessonId, IncompleteTestCases>;
 type UnitLessonsIncompleteTestCases = Record<UnitId, LessonQuestionsIncompleteTestCases>;
 
 const testCaseDefinitions: UnitLessonsIncompleteTestCases = {
-    "exampleUnitName": {
-        "exampleLessonName": {
-            "stringConcatenation": {
+    "arrays": {
+        "array-basics": {
+            "1": {
                 cases: [
                     {
                         testName: "Case 1",

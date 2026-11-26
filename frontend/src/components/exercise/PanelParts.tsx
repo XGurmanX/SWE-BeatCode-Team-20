@@ -38,13 +38,18 @@ export function CaseTabs({ cases, selectedIndex, onSelect }: CaseTabsProps) {
 
 interface ValueBlockProps {
   label: string;
-  value?: string | number | null;
+  value?: string | number | null | string[];
   tone?: "default" | "error";
 }
 
 /** Labelled monospace box for an input, output or error value. */
 export function ValueBlock({ label, value, tone = "default" }: ValueBlockProps) {
-  const display = value === undefined || value === null || value === "" ? " " : String(value);
+  const display =
+  value === undefined || value === null || value === "" 
+      ? " " 
+      : typeof value === "string"
+      ? value
+      : JSON.stringify(value);
   return (
     <div>
       <div className="mb-1.5 text-xs font-medium text-muted">{label}</div>

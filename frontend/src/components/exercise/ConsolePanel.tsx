@@ -24,7 +24,6 @@ interface ConsolePanelProps {
 
 /** Console panel under the editor: Test Cases / Output / AI Overview. */
 export default function ConsolePanel({
-  testCases = [],
   dispatcherData,
   executeState,
   reviewState,
@@ -57,7 +56,7 @@ export default function ConsolePanel({
 
       <div role="tabpanel" className="scrollbar-themed min-h-0 flex-1 overflow-y-auto p-4">
         <div className="h-full" hidden={activeTab !== "testcases"}>
-          <TestCasesTab testCases={testCases} />
+          <TestCasesTab />
         </div>
         <div className="h-full" hidden={activeTab !== "output"}>
           <OutputTab dispatcherData={dispatcherData} runState={executeState} />
