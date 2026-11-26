@@ -29,7 +29,7 @@ export default function useTestCases({unitId, lessonId, questionId}: UseTestCase
         async function load() {
             try {
                 setState("Running")
-                const data = await backendFetch<TestCase[]>("/dispatcher/testCases", "GET", {
+                const data = await backendFetch<TestCase[]>("/dispatcher/testCases", "PUT", {
                     unitId,
                     lessonId,
                     questionId
