@@ -1,6 +1,8 @@
-import type { LessonWithProgress } from "./LessonProgress";
+// import type { LessonWithProgress } from "./LessonProgress";
+// import type { LessonOverview, LessonSta } from "./LessonProgress";
+// type LessonStatus = "completed" | "in-progress" | "not-started";
 
-type LessonStatus = "completed" | "in-progress" | "not-started";
+import type { LessonOverview, LessonStatus } from "../../testData/unitOverData";
 
 const statusStyles: Record<
   LessonStatus,
@@ -27,14 +29,15 @@ const statusStyles: Record<
 };
 
 type LessonCardProps = {
-  lesson: LessonWithProgress;
+  lesson: LessonOverview;
   index: number;
-  onSelect?: (lessonId: LessonWithProgress["id"]) => void;
+  onSelect?: (lessonId: LessonOverview["id"]) => void;
 };
 
 export default function LessonCard({ lesson, index, onSelect }: LessonCardProps) {
+
   const s = statusStyles[lesson.status];
-  const pct = lesson.numQuestions > 0 ? Math.round((lesson.solved / lesson.numQuestions) * 100) : 0;
+  const pct = lesson.numQuestions > 0 ? Math.round((lesson.questionsCompleted / lesson.numQuestions) * 100) : 0;
 
   return (
     <button
@@ -60,7 +63,7 @@ export default function LessonCard({ lesson, index, onSelect }: LessonCardProps)
           <div className={`h-full rounded-full ${s.bar}`} style={{ width: `${pct}%` }} />
         </div>
         <span className="font-mono text-xs text-muted">
-          {lesson.solved}/{lesson.numQuestions}
+          {lesson.questionsCompleted}/{lesson.numQuestions}
         </span>
       </div>
     </button>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CaseTabs, EmptyState, Spinner, ValueBlock } from "./Panelparts";
+import { CaseTabs, EmptyState, Spinner, ValueBlock } from "./PanelParts";
 import type { TestCase, TestResult } from "../../testData/exerciseTypes";
 
 interface OutputTabProps {
