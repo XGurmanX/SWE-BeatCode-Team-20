@@ -1,6 +1,11 @@
 import dagre from "@dagrejs/dagre";
 import type { Edge } from '@xyflow/react'
-import type { TopicNodeType } from "./explore/UnitNode";
+// 
+
+export type TopicNodeType = {
+    id: string
+}
+
 
 export const NODE_WIDTH = 256
 export const NODE_HEIGHT = 100
