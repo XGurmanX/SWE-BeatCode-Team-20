@@ -1,7 +1,7 @@
-export type Topic = { id: string; title: string; lessonsDone: number; lessonsTotal: number }
+export type Unit = { id: string; title: string; lessonsDone: number; lessonsTotal: number }
 export type Prerequisite = { from: string; to: string }
 
-export const topics: Topic[] = [
+export const topics: Unit[] = [
   { id: 'arrays', title: 'Arrays & Hashing', lessonsDone: 3, lessonsTotal: 3 },
   { id: 'two-pointer', title: 'Two Pointer', lessonsDone: 2, lessonsTotal: 3 },
   { id: 'stack', title: 'Stack', lessonsDone: 1, lessonsTotal: 3 },

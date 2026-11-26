@@ -2,12 +2,15 @@ import Editor, { type BeforeMount, type EditorProps } from "@monaco-editor/react
 import { useState } from "react";
 import ConsolePanel from "../../components/exercise/ConsolePanel";
 import ProblemExplanation from "../../components/exercise/ProblemExplanation";
-import { mockAIOverview, mockProblem, mockTestCases } from "../../testData/exerciseData";
+import { mockAIOverview, mockTestCases } from "../../testData/exerciseData";
 import type { AIOverview, ResultsTab } from "../../testData/exerciseTypes";
 import { useVerticalSplit } from "../../components/exercise/useVerticalSplit";
 import getDispatcherResultsRun from "../../scripts/exercise/getDispatcherResultsRun"
 import getDispatcherResultsSubmit from "../../scripts/exercise/getDispatcherResultsSubmit";
 import type { SandboxRunnerExecResult } from "../../testData/dispatcherAPITypes";
+import useExerciseOverview from "../../hooks/useExerciseOverview";
+import { useParams } from "react-router"
+import { Spinner } from "../../components/exercise/PanelParts";
 
 // Monaco theme. Colours live as CSS variables in index.css (:root, --editor-*).
 const EDITOR_THEME = "beatcode-dark";
@@ -77,7 +80,8 @@ const EDITOR_OPTIONS: EditorProps["options"] = {
 export default function Problem() {
   const starterCode = "";
   const [code, setCode] = useState(starterCode);
-
+  const { unitId = "", lessonId = "", problemId = "" } = useParams();
+  const { exerciseOverview, status: exerciseStatus } = useExerciseOverview(unitId, lessonId, problemId);
   const [dispatcherData, setDispatcherData] = useState<SandboxRunnerExecResult | null>(null);
   const [runState, setRunState] = useState<"idle" | "running" | "done" | "requestError" | "submitting">("idle");
   // const [requestErrorMessage, setRequestErrorMessage] = useState("");
@@ -85,6 +89,8 @@ export default function Problem() {
   const [aiOverview, setAiOverview] = useState<AIOverview>({ status: "idle" });
   const [activeTab, setActiveTab] = useState<ResultsTab>("testcases");
   const { setContainer, topStyle, bottomStyle, handleProps } = useVerticalSplit({ initial: 2 / 3, min: 0.25, max: 0.85 });
+
+
 
 
   const handleRun = async () => {
@@ -134,7 +140,14 @@ export default function Problem() {
   return (
     <div className="flex h-full gap-2 p-2">
       <aside className="h-full w-1/3 min-w-80">
-        <ProblemExplanation problem={mockProblem} />
+        {/* <ProblemExplanation exerciseOverview={exerciseOverview} status={exerciseStatus} /> */}
+        {exerciseStatus === "Running" ? (
+            <Spinner />
+        ) : exerciseStatus === "Error" || !exerciseOverview ? (
+            <p>Couldn't load this problem.</p>
+        ) : (
+            <ProblemExplanation exerciseOverview={exerciseOverview} />
+        )}
       </aside>
 
       <div ref={setContainer} className="flex w-2/3 min-w-0 flex-col">
