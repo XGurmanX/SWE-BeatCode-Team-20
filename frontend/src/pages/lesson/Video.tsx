@@ -1,14 +1,20 @@
 import { useParams } from "react-router";
 import LiteYouTubeEmbed from "react-lite-youtube-embed";
 import "react-lite-youtube-embed/dist/LiteYouTubeEmbed.css";
-import { getLessonVideo } from "../../testData/lessonVideoIds";
+// import { getLessonVideo } from "../../testData/lessonVideoIds";
+import useVideo from "../../hooks/useVideo";
+import { Spinner } from "../../components/exercise/PanelParts";
+
 
 export default function Video() {
   const { unitId, lessonId } = useParams();
+  const { video, status } = useVideo(unitId ?? null, lessonId ?? null)
 
   if (!unitId || !lessonId) return <p className="p-6 text-muted">Lesson not found.</p>;
 
-  const video = getLessonVideo(unitId, lessonId);
+  if (status == "Running") return <Spinner />
+
+  if (status == "Error") return <h3>Error fetching video</h3>
  
 
   return (
