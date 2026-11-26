@@ -1,8 +1,8 @@
 import dagre from "@dagrejs/dagre";
-import type { Edge } from '@xyflow/react'
+import type { Node, Edge } from '@xyflow/react'
 // 
 
-export type TopicNodeType = {
+export interface TopicNodeType extends Node {
     id: string
 }
 

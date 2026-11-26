@@ -3,7 +3,6 @@ import { Background, BackgroundVariant, Controls, ReactFlow, type Edge } from '@
 import '@xyflow/react/dist/style.css'
 import { UnitNode, type UnitNodeType } from './UnitNode'
 import { layoutNodes, NODE_WIDTH } from '../layout'
-// import { prerequisites, topics } from '../../testData/reactFlowNodes'
 import type { Unit, Prerequisite } from '../../testData/reactFlowNodes'
 
 const nodeTypes = { unit: UnitNode }
