@@ -2,7 +2,7 @@
 import express from 'express';
 
 import { requireUser } from './middleware/requireUser.js';
-
+import aiRouter from './routes/ai.js';
 import meRouter from './routes/me.js';
 import unitsRouter from './routes/units.js';
 import learningPathRouter from './routes/learningPath.js';
@@ -22,6 +22,7 @@ app.use('/api/me', meRouter);
 app.use('/api/units', unitsRouter);
 app.use('/api/learning-path', learningPathRouter);
 app.use('/api/prerequisites', prerequisitesRouter);
+app.use('/api/ai', aiRouter);
 
 // Handle unknown routes
 app.use((_req, res) => {
