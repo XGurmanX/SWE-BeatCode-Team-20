@@ -42,6 +42,8 @@ services:
       timeout: 5s
       retries: 3
       start_period: 20s
+    ports:
+      - "5173:5173"
 
   # VM dispatcher
   # http://dispatcher
@@ -92,6 +94,8 @@ services:
       MYSQL_USER: ${MYSQL_USER:-beatcode}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD}
       AUTH0_DOMAIN: ${AUTH0_DOMAIN}
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:1234/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 30s
@@ -118,6 +122,8 @@ services:
       timeout: 5s
       retries: 3
       start_period: 10s
+    ports:
+      - "8089:80"
 
 volumes:
   dispatcher_data:

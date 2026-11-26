@@ -1,11 +1,11 @@
 import LessonCard from "./LessonCard";
-import type { LessonWithProgress } from "./LessonProgress";
-
+// import type { LessonWithProgress } from "./LessonProgress";
+import type { LessonOverview } from "../../testData/unitOverData";
 type LessonListProps = {
-  lessons: LessonWithProgress[];
+  lessons: LessonOverview[];
   lessonsCompleted: number;
   totalLessons: number;
-  onSelectLesson?: (lessonId: LessonWithProgress["id"]) => void;
+  onSelectLesson?: (lessonId: LessonOverview["id"]) => void;
 };
 
 export default function LessonList({

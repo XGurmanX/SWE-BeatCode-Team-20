@@ -1,8 +1,8 @@
 import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
-import type { Topic } from "../../testData/reactFlowNodes";
-export type TopicNodeType = Node< Topic , 'topic'>
+import type { Unit } from "../../testData/reactFlowNodes";
+export type UnitNodeType = Node< Unit , 'unit'>
 
-export function TopicNode({data}: NodeProps<TopicNodeType>) {
+export function UnitNode({data}: NodeProps<UnitNodeType>) {
     const { title, lessonsDone, lessonsTotal } = data
     const percent = lessonsTotal === 0 ? 0 : Math.round((lessonsDone / lessonsTotal) * 100)
 

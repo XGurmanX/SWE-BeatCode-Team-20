@@ -1,10 +1,28 @@
-import { useMemo } from "react";
-import { mockUnitOverviews, mockUserLessonData } from "../testData/unitOverData";
+import { useEffect, useState } from "react";
+import { useApi } from "./useApi";
+import type { Unit } from "../testData/reactFlowNodes";
 
-export function useUnit(unitId: string, userId: string) {
-  return useMemo(() => {
-    const unit = mockUnitOverviews.find((u) => u.id === unitId);
-    const progress = mockUserLessonData.filter((d) => d.userid === userId);
-    return { unit, progress };
-  }, [unitId, userId]);
+export default function useUnit(unitId: string) {
+    const [status, setStatus] = useState<"Running" | "Finished" | "Error">("Running");
+    const [unit, setUnit] = useState<Unit | null>(null);
+    const {apiFetch} = useApi()
+
+    useEffect(() => {
+        async function load() {
+            setStatus("Running");
+
+            try {
+                const data = await apiFetch<Unit>(`/units/${unitId}`, "GET");
+                setUnit(data);
+                setStatus("Finished");
+            } catch (err) {
+                console.error(err);
+                setStatus("Error");
+            }
+        }
+
+        load();
+    }, [unitId, apiFetch]);
+
+    return { unit, status };
 }
