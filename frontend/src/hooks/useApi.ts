@@ -20,12 +20,12 @@ export function useApi() {
 
       let res: Response;
       try {
-        res = await fetch(`${BASE_URL}${path}`, {
+        res = await fetch(`${BASE_URL}/api${path}`, {
           method,
           headers: {
             ...(body ? { "Content-Type": "application/json" } : {}),
             Authorization: `Bearer ${token}`,
-            "X-User-Id": userId,
+            // "X-User-Id": userId,
             ...headers,
           },
           body: body ? JSON.stringify(body) : undefined,
