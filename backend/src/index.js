@@ -1,5 +1,6 @@
 
 import express from 'express';
+import { fileURLToPath } from 'node:url';
 
 import { requireUser } from './middleware/requireUser.js';
 import { pool } from './db.js';
@@ -24,6 +25,13 @@ app.get('/health', async (_req, res) => {
         res.status(503).json({ status: 'error', db: 'down'});
     }
 });
+
+// Public static assets (e.g. logo for the Auth0 login page). Mounted before
+// requireUser so they can be fetched without a token.
+app.use('/api/public', express.static(fileURLToPath(new URL('../public', import.meta.url)), {
+  maxAge: '1d',
+  fallthrough: false,
+}));
 
 // Authentication for all API routes
 app.use('/api', requireUser);

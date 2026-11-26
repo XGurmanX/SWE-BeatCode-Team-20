@@ -7,6 +7,7 @@ RUN npm ci --omit=dev
 
 COPY src ./src
 COPY database ./database
+COPY public ./public
 
 ENV PORT=1234
 EXPOSE 1234
