@@ -73,6 +73,8 @@ services:
       MYSQL_USER: ${MYSQL_USER:-beatcode}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD}
       AUTH0_DOMAIN: ${AUTH0_DOMAIN}
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
 
   # Nginx API gateway
   gateway:
