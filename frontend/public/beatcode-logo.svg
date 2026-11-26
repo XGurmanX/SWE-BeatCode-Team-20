@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="48" viewBox="0 0 220 48">
+  <rect x="0" y="4" width="40" height="40" rx="7" fill="#7c5cff"/>
+  <text x="20" y="30" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="15" font-weight="700" fill="#ffffff">&lt;/&gt;</text>
+  <text x="52" y="33" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="26" font-weight="700" letter-spacing="-0.5" fill="#e6e8ee">Beat<tspan fill="#7c5cff">Code</tspan></text>
+</svg>
