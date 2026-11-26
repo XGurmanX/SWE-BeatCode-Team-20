@@ -3,7 +3,6 @@ name: beatcode
 
 services:
   # Shared MySQL database
-    # Shared MySQL database
   mysql:
     build: ./backend/database
     restart: unless-stopped
