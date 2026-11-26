@@ -6,8 +6,9 @@ import type { ResultsTab } from "../testData/exerciseTypes";
 
 
 type UseSubmitButtonOptions = {
-  questionId: string;
-  language: string;
+  unitId: string;
+  lessonId: string;
+  problemId: string;
   setRunState: Dispatch<SetStateAction<ProblemPageExecuteState>>;
   onResult: (data: SandboxRunnerExecResult) => void;
   setActiveTab: Dispatch<SetStateAction<ResultsTab>>;
@@ -16,24 +17,25 @@ type UseSubmitButtonOptions = {
 
 
 export function useSubmitButton({
-  questionId,
-  language,
+  unitId,
+  lessonId,
+  problemId,
   setRunState,
   onResult,
   setActiveTab,
   runTab,
 }: UseSubmitButtonOptions) {
-  const { submitCode } = useDispatcherSubmit(questionId, language);
+  const { submitCode } = useDispatcherSubmit(unitId, lessonId, problemId);
   const latestRun = useRef(0);
 
   const handleSubmit = useCallback(
-    async (code: string) => {
+    async (code: string, language: string) => {
       const runId = ++latestRun.current;
       setRunState("running");
       setActiveTab(runTab);
 
       try {
-        const data = await submitCode(code);
+        const data = await submitCode(code, language);
         if (runId !== latestRun.current) return;
         onResult(data);
         setRunState("done");

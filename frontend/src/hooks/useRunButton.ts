@@ -6,8 +6,9 @@ import type { ResultsTab } from "../testData/exerciseTypes";
 
 
 type UseRunButtonOptions = {
-  questionId: string;
-  language: string;
+  unitId: string;
+  lessonId: string;
+  problemId: string;
   setRunState: Dispatch<SetStateAction<ProblemPageExecuteState>>;
   onResult: (data: SandboxRunnerExecResult) => void;
   setActiveTab: Dispatch<SetStateAction<ResultsTab>>;
@@ -16,24 +17,25 @@ type UseRunButtonOptions = {
 
 
 export function useRunButton({
-  questionId,
-  language,
+  unitId,
+  lessonId,
+  problemId,
   setRunState,
   onResult,
   setActiveTab,
   runTab,
 }: UseRunButtonOptions) {
-  const { runCode } = useDispatcherRun(questionId, language);
+  const { runCode } = useDispatcherRun(unitId, lessonId, problemId);
   const latestRun = useRef(0);
 
   const handleRun = useCallback(
-    async (code: string) => {
+    async (code: string, language: string) => {
       const runId = ++latestRun.current;
       setRunState("running");
       setActiveTab(runTab);
 
       try {
-        const data = await runCode(code);
+        const data = await runCode(code, language);
         if (runId !== latestRun.current) return;
         onResult(data);
         setRunState("done");
