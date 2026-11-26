@@ -1,7 +1,11 @@
+import { EmptyState } from "../../../components/exercise/PanelParts";
+
 export default function Idle() {
-    return(
-        <div>
-            <h3>Submit your code by pressing Run</h3>
-        </div>
-    )
+    return (
+        <EmptyState>
+            <p>
+                Press <span className="font-medium text-text">Run</span> to test your code.
+            </p>
+        </EmptyState>
+    );
 }

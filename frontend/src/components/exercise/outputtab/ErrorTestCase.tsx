@@ -1,20 +1,17 @@
-import type { TestCaseResultError } from "../../../../../dispatcher/src/sandboxTypes"
+import type { TestCaseResultError } from "../../../../../dispatcher/src/sandboxTypes";
+import { ValueBlock } from "../../../components/exercise/PanelParts";
 
 interface ErrorTestResultProps {
-    result: TestCaseResultError
+    result: TestCaseResultError;
 }
 
-export default function ErrorTestResult({result}: ErrorTestResultProps) {
-    const {status, message} = result
+export default function ErrorTestResult({ result }: ErrorTestResultProps) {
+    const { status, message } = result;
 
     return (
-        <div>
-            <h3>{status}</h3>
-
-            <div>
-                <strong>Message:</strong>
-                <pre>{message}</pre>
-            </div>
+        <div className="space-y-4">
+            <h3 className="text-lg font-semibold text-red-400">{status}</h3>
+            <ValueBlock label="Message" value={message} tone="error" />
         </div>
     );
 }

@@ -1,7 +1,10 @@
-export default function RequestFailed(){
-    return(
-        <div>
-            <h3>The request failed. Please try again later.</h3>
-        </div>
-    )
+import { EmptyState } from "../../../components/exercise/PanelParts";
+
+export default function RequestFailed() {
+    return (
+        <EmptyState>
+            <p className="font-medium text-red-400">The request failed.</p>
+            <p>Please try again later.</p>
+        </EmptyState>
+    );
 }

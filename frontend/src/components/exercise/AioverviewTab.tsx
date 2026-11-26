@@ -40,6 +40,14 @@ export default function AIOverviewTab({ aiOverviewData, state }: AIOverviewTabPr
     );
   }
 
+  if (state === "noCode") {
+    return (
+      <EmptyState>
+        <p>You cannot review a blank code submission</p>
+      </EmptyState>
+    )
+  }
+
   const { review, hint, timeEfficiency, spaceEfficiency } = aiOverviewData;
 
   return (

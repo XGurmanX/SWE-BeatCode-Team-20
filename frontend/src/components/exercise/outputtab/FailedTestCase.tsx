@@ -1,31 +1,23 @@
-import type { TestCaseResultNoError } from "../../../../../dispatcher/src/sandboxTypes"
+import type { TestCaseResultNoError } from "../../../../../dispatcher/src/sandboxTypes";
+import { ValueBlock } from "../../../components/exercise/PanelParts";
 
 interface FailedTestCaseProps {
-    result: TestCaseResultNoError
+    result: TestCaseResultNoError;
 }
 
-export default function FailedTestCase({result}: FailedTestCaseProps) {
+export default function FailedTestCase({ result }: FailedTestCaseProps) {
     const { testName, input, expected, actual } = result;
 
     return (
-        <div>
-            <h3>{testName}</h3>
-            <h3>Failed</h3>
-
-            <div>
-                <strong>Input:</strong>
-                <pre>{JSON.stringify(input)}</pre>
+        <div className="space-y-4">
+            <div className="flex items-baseline gap-3">
+                <h3 className="text-lg font-semibold text-red-400">Wrong Answer</h3>
+                {testName && <span className="ml-auto text-xs text-muted">{testName}</span>}
             </div>
 
-            <div>
-                <strong>Expected:</strong>
-                <pre>{expected.stdout ?? "(not checked)"}</pre>
-            </div>
-
-            <div>
-                <strong>Actual:</strong>
-                <pre>{actual.interpretedStdout}</pre>
-            </div>
+            <ValueBlock label="Input" value={JSON.stringify(input)} />
+            <ValueBlock label="Output" value={actual.interpretedStdout} tone="error" />
+            <ValueBlock label="Expected" value={expected.stdout ?? "(not checked)"} />
         </div>
     );
 }
