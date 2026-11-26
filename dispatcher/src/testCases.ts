@@ -114,19 +114,6 @@ function mapTestCaseDefinitions(testCases: UnitLessonsIncompleteTestCases, mapFu
     );
 }
 
-function filterTestCases(testCases: UnitLessonsTestCases, filterFunction: (object: TestCase) => boolean) {
-    return mapObject(testCases,
-        unitTestCases => mapObject(unitTestCases,
-            lessonTestCases => mapObject(lessonTestCases,
-                questionTestCases => ({
-                    interpreter: questionTestCases.interpreter, 
-                    cases: questionTestCases.cases.filter(filterFunction),
-                })
-            )
-        )
-    );
-}
-
 function getTestCases(testCases: UnitLessonsTestCases, unitId: UnitId, lessonId: LessonId, questionId: QuestionId) {
     if (!(unitId in testCases)) {
         return undefined;
@@ -162,6 +149,5 @@ const testCases: UnitLessonsTestCases = mapTestCaseDefinitions(testCaseDefinitio
 
 export {
     testCases,
-    filterTestCases,
     getTestCases,
 }

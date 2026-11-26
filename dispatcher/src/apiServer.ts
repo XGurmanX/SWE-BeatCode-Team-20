@@ -1,5 +1,5 @@
 import http from "http";
-import { filterTestCases, getTestCases, testCases } from "./testCases";
+import { getTestCases, testCases } from "./testCases";
 import { Language } from "./sandboxTypes";
 import type { LessonId, QuestionId, UnitId } from "./sandboxTypes";
 import type { SandboxRunner } from "./sandbox";
@@ -96,11 +96,9 @@ class ApiServer {
                         case "/submit":
                             await this.handleCodeExecution(req, res, true);
                             break;
-                    }
-                    break;
-                case "GET":
-                    if (req.url === "/testCases") {
-                        await this.getTestCases(req, res);
+                        case "/testCases":
+                            await this.getTestCases(req, res);
+                            break;
                     }
                     break;
             }
