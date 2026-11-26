@@ -37,15 +37,23 @@ services:
       - "5173"
 
   # VM dispatcher
+  # http://dispatcher
   dispatcher:
     build: ./dispatcher
     restart: unless-stopped
     environment:
-      LISTEN_ADDRESS: /data/dispatcher.sock
+      LISTEN_PORT: "2000"
+    ports:
+    - "2000:2000"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
-      - dispatcher_data:/data
       - /tmp/beatcode-dispatcher-source:/tmp/beatcode-dispatcher-source
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:2000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
 
   # Authentication service
   auth:
