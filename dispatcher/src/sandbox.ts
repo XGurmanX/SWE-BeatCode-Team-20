@@ -5,7 +5,7 @@ import fs from 'node:fs/promises';
 import { join } from "path";
 import { setTimeout } from "node:timers/promises";
 
-import { testCases } from "./testCases";
+import { getTestCases, testCases } from "./testCases";
 import { Language } from "./sandboxTypes";
 import type {
     Command,
@@ -15,6 +15,9 @@ import type {
     ContainerExecResult,
     TestCaseResultNoError,
     TestCaseResultError,
+    QuestionId,
+    LessonId,
+    UnitId,
 } from "./sandboxTypes";
 
 const NANO_TO_UNIT_FACTOR = 10 ** 9;
@@ -22,6 +25,14 @@ const SOURCE_ROOT = "/tmp/beatcode-dispatcher-source";
 const GUEST_SOURCE_ROOT = "/exec";
 const GUEST_BUILD_ROOT = "/build";
 const EXEC_TIMEOUT = 5000;
+
+interface CodeExecutionData {
+    sourceCode: string;
+    language: Language;
+    unitId: UnitId;
+    lessonId: LessonId;
+    questionId: QuestionId;
+}
 
 // Execution configuration for each supported language.
 const sandboxData: Record<Language, LanguageExecutionData> = {
@@ -263,26 +274,26 @@ class SandboxRunner {
      *
      * The sourceCode is executed according to the sandboxData language definitions.
      *
-     * @param sourceCode - Source code to execute.
-     * @param language - Language in which the source code is written.
-     * @param questionId - The ID of the question used to determine which test cases to run against.
+     * @param codeExecutionData - The data containg the code, language, and test case identifiers.
      * @returns The program's exit code, stdout, and stderr.
      * @throws If setup, container execution, or other required operations fail.
      */
-    async exec(sourceCode: string, language: Language, questionId: string, isSubmission: boolean): Promise<SandboxRunnerExecResult> {
-        const languageData = sandboxData[language];
-        if (!(questionId in testCases)) {
+    async exec(codeExecutionData: CodeExecutionData, isSubmission: boolean): Promise<SandboxRunnerExecResult> {
+        const languageData = sandboxData[codeExecutionData.language];
+        const questionTestCaseData = getTestCases(testCases, codeExecutionData.unitId, codeExecutionData.lessonId, codeExecutionData.questionId);
+        if (questionTestCaseData === undefined) {
             return {
                 "status": "unknownQuestionId",
             };
         }
-        const interpreter = testCases[questionId].interpreter ?? defaultTestCaseInterpreter;
-        let questionTestCases = testCases[questionId].cases;
+        let questionTestCases = questionTestCaseData.cases;
         if (!isSubmission) {
             questionTestCases = questionTestCases.filter(testCase => !testCase.isSubmissionOnly);
         }
+        const interpreter = questionTestCaseData.interpreter ?? defaultTestCaseInterpreter;
 
-        const sourceFolder = await this.createSourceTmp(languageData.filename, sourceCode);
+
+        const sourceFolder = await this.createSourceTmp(languageData.filename, codeExecutionData.sourceCode);
 
         const tmpfs: Record<string, string> = {};
         if (languageData.needsTmpfs ?? false) {

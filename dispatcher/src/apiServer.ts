@@ -1,7 +1,7 @@
 import http from "http";
-import { testCases } from "./testCases";
+import { filterTestCases, getTestCases, testCases } from "./testCases";
 import { Language } from "./sandboxTypes";
-import type { QuestionId } from "./sandboxTypes";
+import type { LessonId, QuestionId, UnitId } from "./sandboxTypes";
 import type { SandboxRunner } from "./sandbox";
 
 /**
@@ -19,6 +19,8 @@ function onlyContainsKeys(obj: Object, keys: string[]): boolean {
 interface CodeExecutionSchema {
     sourceCode: string;
     language: Language;
+    unitId: UnitId;
+    lessonId: LessonId;
     questionId: QuestionId;
 }
 
@@ -35,12 +37,16 @@ function isCodeExecutionSchema(data: unknown): data is CodeExecutionSchema {
     const obj = data as CodeExecutionSchema;
 
     return typeof obj.sourceCode === "string"
+        && typeof obj.unitId === "string"
+        && typeof obj.lessonId === "string"
         && typeof obj.questionId === "string"
         && Object.values(Language).includes(obj.language)
-        && onlyContainsKeys(obj, ["sourceCode", "questionId", "language"]);
+        && onlyContainsKeys(obj, ["sourceCode", "unitId", "lessonId", "questionId", "language"]);
 }
 
 interface GetTestCasesSchema {
+    unitId: UnitId;
+    lessonId: LessonId;
     questionId: QuestionId;
 }
 
@@ -55,8 +61,10 @@ function isGetTestCasesSchema(data: unknown): data is GetTestCasesSchema {
         return false;
     }
     const obj = data as GetTestCasesSchema;
-    return typeof obj.questionId === "string"
-        && onlyContainsKeys(obj, ["questionId"]);
+    return typeof obj.unitId === "string"
+        && typeof obj.lessonId === "string"
+        && typeof obj.questionId === "string"
+        && onlyContainsKeys(obj, ["unitId", "lessonId", "questionId"]);
 }
 
 /**
@@ -203,7 +211,7 @@ class ApiServer {
         if (data === undefined) {
             return;
         }
-        await this.runner.exec(data.sourceCode, data.language, data.questionId, isSubmission).then(result => {
+        await this.runner.exec(data, isSubmission).then(result => {
             res.writeHead(200, { "Content-Type": "application/json" }).write(JSON.stringify(result));
             res.end();
         }).catch(e => {
@@ -226,12 +234,12 @@ class ApiServer {
             return;
         }
 
-        if (!(data.questionId in testCases)) {
+        const questionTestCases = getTestCases(testCases, data.unitId, data.lessonId, data.questionId)
+        if (questionTestCases === undefined) {
             res.writeHead(404).end();
             return;
         }
-
-        const publicTestCases = testCases[data.questionId].cases.filter(testCase => !testCase.isSecret);
+        const publicTestCases = questionTestCases.cases.filter(testCase => !testCase.isSecret);
 
         res.writeHead(200, { "Content-Type": "application/json" }).write(JSON.stringify(publicTestCases));
         res.end();

@@ -5,6 +5,8 @@ enum Language {
 }
 
 type Command = string[];
+type UnitId = string;
+type LessonId = string;
 type QuestionId = string;
 type CommandArgs = string[];
 
@@ -81,6 +83,8 @@ export { Language };
 
 export type {
     Command,
+    UnitId,
+    LessonId,
     QuestionId,
     CommandArgs,
     TestCase,
