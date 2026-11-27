@@ -1,7 +1,7 @@
 import type {
     SandboxRunnerExecResultBuildError,
     SandboxRunnerExecResultGenericError,
-} from "../../../../../dispatcher/src/sandboxTypes";
+} from "../../../types/borrowed/sandboxTypes";
 import { EmptyState, ValueBlock } from "../../../components/exercise/PanelParts";
 
 interface RunFailureProps {

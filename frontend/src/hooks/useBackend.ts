@@ -16,7 +16,7 @@ export function useBackend() {
       headers: Record<string, string> = {}
     ): Promise<T> => {
       if (!userId) throw new Error("Not logged in");
-      const token = await getAccessTokenSilently();
+      const token = await getAccessTokenSilently({ cacheMode: "off" });
 
       let res: Response;
       try {

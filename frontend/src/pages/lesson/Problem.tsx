@@ -2,17 +2,18 @@ import Editor, { type BeforeMount, type EditorProps } from "@monaco-editor/react
 import { useState } from "react";
 import ConsolePanel from "../../components/exercise/ConsolePanel";
 import ProblemExplanation from "../../components/exercise/ProblemExplanation";
-import { mockTestCases } from "../../testData/exerciseData";
-import type { ResultsTab } from "../../testData/exerciseTypes";
+// import { mockTestCases } from "../../testData/exerciseData";
+import type { ResultsTab } from "../../types/components/exercise/consolePanelTypes";
 import { useVerticalSplit } from "../../components/exercise/useVerticalSplit";
-import type { SandboxRunnerExecResult } from "../../testData/dispatcherAPITypes";
+import type { SandboxRunnerExecResult } from "../../types/borrowed/sandboxTypes";
 import useExerciseOverview from "../../hooks/useExerciseOverview";
 import { useParams } from "react-router"
 import { Spinner } from "../../components/exercise/PanelParts";
 import { useRunButton } from "../../hooks/useRunButton";
-import type{ AIOverview } from "../../hooks/useAIOverview";
+import type { AIOverview } from "../../types/borrowed/data/aiOverviewTypes";
 import useAIOverviewButton from "../../hooks/useAIOverviewButton";
 import { useSubmitButton } from "../../hooks/useSubmitButton";
+import type { ProblemPageExecuteState, ProblemPageReviewState } from "../../types/pages/problemPageTypes";
 
 
 const LANGUAGES = [
@@ -84,10 +85,6 @@ const EDITOR_OPTIONS: EditorProps["options"] = {
   fixedOverflowWidgets: true,
   automaticLayout: true, // re-measure when the flex layout resizes
 };
-
-
-export type ProblemPageExecuteState = "idle" | "running" | "done" | "requestError" | "submitting"
-export type ProblemPageReviewState = "idle" | "reviewing" | "done" | "requestError" | "noCode"
 
 
 export default function Problem() {
@@ -221,7 +218,6 @@ export default function Problem() {
         {/* Console: bottom pane */}
         <section style={bottomStyle} className="min-h-0">
           <ConsolePanel
-            testCases={mockTestCases}
             dispatcherData={dispatcherData}
             executeState={executeState}
             reviewState={reviewState}

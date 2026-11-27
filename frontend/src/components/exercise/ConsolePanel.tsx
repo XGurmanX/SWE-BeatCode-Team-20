@@ -1,10 +1,10 @@
 import AIOverviewTab from "./AioverviewTab";
 import OutputTab from "./OutputTab";
 import TestCasesTab from "./TestcasesTab";
-import type { ResultsTab, TestCase } from "../../testData/exerciseTypes";
-import type { SandboxRunnerExecResult } from "../../testData/dispatcherAPITypes";
-import type { AIOverview } from "../../hooks/useAIOverview";
-import type { ProblemPageExecuteState, ProblemPageReviewState } from "../../pages/lesson/Problem";
+import type { ResultsTab } from "../../types/components/exercise/consolePanelTypes";
+import type { SandboxRunnerExecResult } from "../../types/borrowed/sandboxTypes";
+import type { AIOverview } from "../../types/borrowed/data/aiOverviewTypes";
+import type { ProblemPageExecuteState, ProblemPageReviewState } from "../../types/pages/problemPageTypes";
 
 const TABS: { id: ResultsTab; label: string }[] = [
   { id: "testcases", label: "Test Cases" },
@@ -13,7 +13,6 @@ const TABS: { id: ResultsTab; label: string }[] = [
 ];
 
 interface ConsolePanelProps {
-  testCases?: TestCase[];
   dispatcherData: SandboxRunnerExecResult | null;
   executeState: ProblemPageExecuteState;
   reviewState: ProblemPageReviewState;

@@ -1,10 +1,7 @@
 import { useEffect, useState } from "react";
 import { useBackend } from "./useBackend";
-import type { Prerequisite } from "../testData/reactFlowNodes";
-
-export type PrerequisitesResponse = {
-    prerequisites: Prerequisite[];
-};
+import type { Prerequisite } from "../types/borrowed/data/prerequisiteType";
+import type { PrerequisitesResponse } from "../types/hooks/usePrerequisitesTypes";
 
 export default function useUnits(userId: string) {
     const [status, setStatus] = useState<"Running" | "Finished" | "Error">("Running");

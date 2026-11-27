@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useBackend } from "./useBackend";
-import type { Unit } from "../testData/reactFlowNodes";
+import type { Unit } from "../types/borrowed/data/unitType";
 
 export default function useUnit(unitId: string) {
     const [status, setStatus] = useState<"Running" | "Finished" | "Error">("Running");

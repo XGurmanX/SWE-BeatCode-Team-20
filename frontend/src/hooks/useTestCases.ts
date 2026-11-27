@@ -1,16 +1,6 @@
 import { useEffect, useState } from "react";
 import { useBackend } from "./useBackend";
-
-
-export type TestCase = {
-    testName: string,
-    commandArgs: string[],
-    expected: {
-        stdout: string
-    },
-    isSubmissionOnly: boolean,
-    isSecret: boolean   
-}
+import type { TestCase } from "../types/borrowed/data/testCaseType";
 
 
 interface UseTestCasesProps {

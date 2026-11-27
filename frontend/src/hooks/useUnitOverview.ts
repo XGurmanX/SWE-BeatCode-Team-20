@@ -1,4 +1,4 @@
-import type { UnitOverview } from "../testData/unitOverData";
+import type { UnitOverview } from "../types/borrowed/data/unitOverviewType";
 import { useEffect, useState } from "react";
 import { useBackend } from "./useBackend";
 

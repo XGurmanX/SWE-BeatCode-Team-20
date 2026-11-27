@@ -4,9 +4,14 @@ import { useSearchParams } from 'react-router';
 import useUnits from "../hooks/useUnits";
 import usePrerequisites from "../hooks/usePrerequisites";
 import { Spinner } from "../components/exercise/PanelParts"; //Yeah I'm being really lazy by not refactoring the spinner out of just exercise but it's 10pm and I want to be done soon
+import {useAuth0} from "@auth0/auth0-react"
 
 
 function Explore() {
+    const { isLoading, isAuthenticated, user } = useAuth0();
+    console.log("Explore page login debugging")
+    console.log({ isLoading, isAuthenticated, user });
+
     const {units, status: unitsStatus} = useUnits();
     const {prerequisites, status: prerequisitesStatus} = usePrerequisites('test-user');
     const [searchParams, setSearchParams] = useSearchParams();

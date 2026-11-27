@@ -1,7 +1,7 @@
 import Logo from "../Logo"
 import NavbarButton from "./NavbarButton"
 
-export const pages = [
+const pages = [
     { label: "Home", path:"/home"},
     { label: "Explore", path: "/explore"},
     { label: "Problems", path: "/problems"},
