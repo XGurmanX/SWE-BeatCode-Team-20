@@ -31,7 +31,7 @@ export function useSubmitButton({
   const handleSubmit = useCallback(
     async (code: string, language: string) => {
       const runId = ++latestRun.current;
-      setRunState("running");
+      setRunState("submitting");
       setActiveTab(runTab);
 
       try {
