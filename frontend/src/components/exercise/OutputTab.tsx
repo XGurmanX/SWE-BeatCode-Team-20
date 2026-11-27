@@ -1,78 +1,62 @@
-import { useState } from "react";
-import { CaseTabs, EmptyState, Spinner, ValueBlock } from "./PanelParts";
-import type { TestCase, TestResult } from "../../testData/exerciseTypes";
+// import { useState } from "react";
+// import { CaseTabs, EmptyState, Spinner, ValueBlock } from "./PanelParts";
+// import type { TestCase, TestResult } from "../../testData/exerciseTypes";
+import PassedTestCase from "./outputtab/PassedTestCase";
+import ErrorTestResult from "./outputtab/ErrorTestCase";
+import FailedTestCase from "./outputtab/FailedTestCase";
+import Idle from "./outputtab/Idle";
+import Running from "./outputtab/Running";
+import RunFailure from "./outputtab/RunFailure";
+import RequestFailed from "./outputtab/RequestFailed";
+import CrashedTestCase from "./outputtab/CrashedTestCase";
+import TotalTestCasesPassed from "./outputtab/TotalTestCasesPassed";
+import type { SandboxRunnerExecResult } from "../../../../dispatcher/src/sandboxTypes";
+import type { ProblemPageExecuteState } from "../../pages/lesson/Problem";
+
 
 interface OutputTabProps {
-  testCases?: TestCase[];
-  results?: TestResult[] | null;
-  isRunning?: boolean;
+  dispatcherData?: SandboxRunnerExecResult | null;
+  runState?: ProblemPageExecuteState;
 }
 
-/** Shows what the user's code returned for each test case vs. what was expected. */
-export default function OutputTab({ testCases = [], results, isRunning = false }: OutputTabProps) {
-  const [selected, setSelected] = useState(0);
+export default function OutputTab({ dispatcherData, runState = "idle" }: OutputTabProps) {
+  switch (runState) {
+      case "idle":    
+        return <Idle />;
+      case "running": 
+        return <Running />;
+      case "submitting":
+        return <Running />
+      case "requestError":   
+        return <RequestFailed />;
+      case "done":
+        if (!dispatcherData) {
+          //Check if the result is null. Not certain how this could happen but it's at least covered
+          return <RequestFailed />
+        } else if (dispatcherData.status != "success") {
+          //Request succeeded, but no test cases were able to run
+          return <RunFailure result={dispatcherData} />
+        } else if (dispatcherData.status == "success" && dispatcherData.testCaseResults[0].status == "error") {
+          //Test cases ran and immediately through some sort of error. Display the test case that threw the error
+          return <ErrorTestResult result={dispatcherData.testCaseResults[0]} />
+        } else if (dispatcherData.status == "success" && dispatcherData.testCaseResults[0].status == "fail" && dispatcherData.testCaseResults[0].actual.exitCode != 0) {
+          //Test case ran but failed to compile and returned a non zero exit code
+          return <CrashedTestCase result={dispatcherData.testCaseResults[0]} />
+        } 
+        else if (dispatcherData.status == "success" && dispatcherData.testCaseResults[0].status == "fail") {
+          //A test case failed. Display the failed test case
+          return <FailedTestCase result = {dispatcherData.testCaseResults[0]} />
+        } else if (dispatcherData.status == "success" && dispatcherData.testCaseResults[0].status == "pass") {
+          //All test cases passed. Display the test cases that were returned
+           return (
+          <div>
+            <TotalTestCasesPassed numTestCasesPassed={dispatcherData.numTestCasesPassed} numTestCases={dispatcherData.numTestCases} />
+            {dispatcherData.testCaseResults.map((tc, i) =>
+              tc.status === "pass" && <PassedTestCase key={i} result={tc} />
+            )}
+          </div>
+        );
+        }
 
-  if (isRunning) {
-    return (
-      <EmptyState>
-        <span className="flex items-center gap-2">
-          <Spinner /> Running your code…
-        </span>
-      </EmptyState>
-    );
   }
-
-  // Pair each result with its test case, keeping test case order.
-  const byId = new Map((results ?? []).map((r) => [r.testCaseId, r]));
-  const rows = testCases.flatMap((testCase) => {
-    const result = byId.get(testCase.id);
-    return result ? [{ testCase, result }] : [];
-  });
-
-  if (rows.length === 0) {
-    return <EmptyState>Run your code to see its output here.</EmptyState>;
-  }
-
-  const passed = rows.filter((r) => r.result.status === "passed").length;
-  const allPassed = passed === rows.length;
-  const hasError = rows.some((r) => r.result.status === "error");
-  const verdict = allPassed ? "Accepted" : hasError ? "Runtime Error" : "Wrong Answer";
-
-  const index = Math.min(selected, rows.length - 1);
-  const { testCase, result } = rows[index];
-
-  return (
-    <div className="space-y-4">
-      <div className="flex items-baseline gap-3">
-        <h3 className={`text-lg font-semibold ${allPassed ? "text-success" : "text-red-400"}`}>{verdict}</h3>
-        <span className="text-sm text-muted">
-          {passed} / {rows.length} passed
-        </span>
-      </div>
-
-      <CaseTabs
-        cases={rows.map((r) => r.testCase)}
-        statuses={rows.map((r) => r.result.status)}
-        selectedIndex={index}
-        onSelect={setSelected}
-      />
-
-      <div className="space-y-3">
-        {result.status === "error" ? (
-          <ValueBlock label="Error" value={result.error} tone="error" />
-        ) : (
-          <>
-            <ValueBlock
-              label="Output"
-              value={result.output}
-              tone={result.status === "failed" ? "error" : "default"}
-            />
-            <ValueBlock label="Expected" value={testCase.expected} />
-          </>
-        )}
-        {result.stdout && <ValueBlock label="Stdout" value={result.stdout} />}
-        {result.runtimeMs != null && <p className="text-xs text-muted">Runtime: {result.runtimeMs} ms</p>}
-      </div>
-    </div>
-  );
 }

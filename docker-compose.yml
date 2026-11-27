@@ -126,5 +126,4 @@ services:
       - "8089:80"
 
 volumes:
-  dispatcher_data:
   mysql_data:

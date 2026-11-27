@@ -1,31 +1,23 @@
 // Small building blocks shared by the console tabs.
 import type { ButtonHTMLAttributes, ReactNode } from "react";
-import type { ResultStatus } from "../../testData/exerciseTypes";
+import type { TestCase } from "../../hooks/useTestCases";
 
-const STATUS_DOT: Record<ResultStatus, string> = {
-  passed: "bg-success",
-  failed: "bg-red-400",
-  error: "bg-red-400",
-};
 
 interface CaseTabsProps {
-  cases: { id?: string }[];
+  cases: TestCase[];
   selectedIndex: number;
   onSelect: (index: number) => void;
-  /** Optional per-case status; shows a pass/fail dot. */
-  statuses?: ResultStatus[];
 }
 
 /** "Case 1 / Case 2 / ..." selector. */
-export function CaseTabs({ cases, selectedIndex, onSelect, statuses }: CaseTabsProps) {
+export function CaseTabs({ cases, selectedIndex, onSelect }: CaseTabsProps) {
   return (
     <div className="flex flex-wrap gap-2" role="tablist" aria-label="Test cases">
       {cases.map((c, i) => {
         const selected = i === selectedIndex;
-        const status = statuses?.[i];
         return (
           <button
-            key={c.id ?? i}
+            key={c.testName?? i}
             type="button"
             role="tab"
             aria-selected={selected}
@@ -36,12 +28,6 @@ export function CaseTabs({ cases, selectedIndex, onSelect, statuses }: CaseTabsP
                 : "text-muted hover:bg-border/50 hover:text-text"
             }`}
           >
-            {status && (
-              <>
-                <span className={`size-1.5 rounded-full ${STATUS_DOT[status]}`} aria-hidden="true" />
-                <span className="sr-only">{status}</span>
-              </>
-            )}
             Case {i + 1}
           </button>
         );
@@ -52,13 +38,18 @@ export function CaseTabs({ cases, selectedIndex, onSelect, statuses }: CaseTabsP
 
 interface ValueBlockProps {
   label: string;
-  value?: string | number | null;
+  value?: string | number | null | string[];
   tone?: "default" | "error";
 }
 
 /** Labelled monospace box for an input, output or error value. */
 export function ValueBlock({ label, value, tone = "default" }: ValueBlockProps) {
-  const display = value === undefined || value === null || value === "" ? " " : String(value);
+  const display =
+  value === undefined || value === null || value === "" 
+      ? " " 
+      : typeof value === "string"
+      ? value
+      : JSON.stringify(value);
   return (
     <div>
       <div className="mb-1.5 text-xs font-medium text-muted">{label}</div>

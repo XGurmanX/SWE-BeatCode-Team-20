@@ -2,12 +2,24 @@ import Editor, { type BeforeMount, type EditorProps } from "@monaco-editor/react
 import { useState } from "react";
 import ConsolePanel from "../../components/exercise/ConsolePanel";
 import ProblemExplanation from "../../components/exercise/ProblemExplanation";
-import { mockAIOverview, mockResults, mockTestCases } from "../../testData/exerciseData";
-import type { AIOverview, ResultsTab, TestResult } from "../../testData/exerciseTypes";
+import { mockTestCases } from "../../testData/exerciseData";
+import type { ResultsTab } from "../../testData/exerciseTypes";
 import { useVerticalSplit } from "../../components/exercise/useVerticalSplit";
+import type { SandboxRunnerExecResult } from "../../testData/dispatcherAPITypes";
 import useExerciseOverview from "../../hooks/useExerciseOverview";
 import { useParams } from "react-router"
 import { Spinner } from "../../components/exercise/PanelParts";
+import { useRunButton } from "../../hooks/useRunButton";
+import type{ AIOverview } from "../../hooks/useAIOverview";
+import useAIOverviewButton from "../../hooks/useAIOverviewButton";
+import { useSubmitButton } from "../../hooks/useSubmitButton";
+
+
+const LANGUAGES = [
+  { id: "javascript", label: "JavaScript" },
+  { id: "python", label: "Python" },
+  { id: "c", label: "C" },
+] as const;
 
 // Monaco theme. Colours live as CSS variables in index.css (:root, --editor-*).
 const EDITOR_THEME = "beatcode-dark";
@@ -74,33 +86,41 @@ const EDITOR_OPTIONS: EditorProps["options"] = {
 };
 
 
-function Problem() {
+export type ProblemPageExecuteState = "idle" | "running" | "done" | "requestError" | "submitting"
+export type ProblemPageReviewState = "idle" | "reviewing" | "done" | "requestError" | "noCode"
+
+
+export default function Problem() {
   const starterCode = "";
   const [code, setCode] = useState(starterCode);
   const { unitId = "", lessonId = "", problemId = "" } = useParams();
   const { exerciseOverview, status: exerciseStatus } = useExerciseOverview(unitId, lessonId, problemId);
-  const [results, setResults] = useState<TestResult[] | null>(null);
-  const [isRunning, setIsRunning] = useState(false);
-  const [aiOverview, setAiOverview] = useState<AIOverview>({ status: "idle" });
+  const [dispatcherData, setDispatcherData] = useState<SandboxRunnerExecResult | null>(null);
+  const [executeState, setExecuteState] = useState<ProblemPageExecuteState>("idle");
+  const [reviewState, setReviewState] = useState<ProblemPageReviewState>("noCode");
+  const [aiOverview, setAIOverview] = useState<AIOverview|null>(null);
   const [activeTab, setActiveTab] = useState<ResultsTab>("testcases");
+  const [language, setLanguage] = useState<string>("javascript")
   const { setContainer, topStyle, bottomStyle, handleProps } = useVerticalSplit({ initial: 2 / 3, min: 0.25, max: 0.85 });
-  console.log(exerciseOverview)
-
-  // TODO: replace with the real run endpoint (POST `code`, get back TestResult[]).
-  const handleRun = () => {
-    setIsRunning(true);
-    setActiveTab("output");
-    setTimeout(() => {
-      setResults(mockResults);
-      setIsRunning(false);
-    }, 800);
-  };
-
-  // TODO: replace with the real AI overview endpoint.
-  const handleRequestAIOverview = () => {
-    setAiOverview({ status: "loading" });
-    setTimeout(() => setAiOverview(mockAIOverview), 1200);
-  };
+  const { handleRun } = useRunButton({
+    unitId: unitId,
+    lessonId: lessonId,
+    problemId: problemId,
+    setRunState: setExecuteState,
+    onResult: setDispatcherData,
+    setActiveTab,
+    runTab: "output",
+  });
+  const { handleSubmit } = useSubmitButton({
+    unitId: unitId,
+    lessonId: lessonId,
+    problemId: problemId,
+    setRunState: setExecuteState,
+    onResult: setDispatcherData,
+    setActiveTab,
+    runTab: "output",
+  });
+  const {handleAIOverview} = useAIOverviewButton({unitId, lessonId, problemId, setRunState: setReviewState, onResult: setAIOverview, setActiveTab, runTab: "ai"})
 
   return (
     <div className="flex h-full gap-2 p-2">
@@ -121,25 +141,56 @@ function Problem() {
           <div className="flex h-10 shrink-0 items-center justify-between border-b border-border px-4">
             <div className="flex items-center gap-3">
               <span className="text-sm font-medium text-muted">Code</span>
-              <span className="rounded border border-border bg-bg px-2 py-0.5 font-mono text-xs text-muted">
-                JavaScript
-              </span>
+              <div className="relative">
+                <select
+                  value={language}
+                  onChange={(e) => setLanguage(e.target.value)}
+                  disabled={executeState == "submitting" || executeState == "running" || reviewState == "reviewing"}
+                  aria-label="Language"
+                  className="cursor-pointer appearance-none rounded border border-border bg-bg py-0.5 pl-2 pr-6 font-mono text-xs text-muted [color-scheme:dark] transition-colors hover:border-border-strong hover:text-text focus:border-primary focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {LANGUAGES.map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {l.label}
+                    </option>
+                  ))}
+                </select>
+                <svg
+                  className="pointer-events-none absolute right-1.5 top-1/2 size-3 -translate-y-1/2 text-muted"
+                  viewBox="0 0 12 12"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  aria-hidden="true"
+                >
+                  <path d="M3 4.5 6 7.5 9 4.5" />
+                </svg>
+              </div>
             </div>
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => setCode(starterCode)}
+                onClick={() => { handleAIOverview(code, language) }}
                 className="rounded-md px-3 py-1.5 text-sm text-muted transition-colors hover:bg-border/50 hover:text-text"
+                disabled={executeState == "submitting" || executeState == "running" || reviewState == "reviewing"}
               >
-                Reset
+                {reviewState == "reviewing" ? "Reviewing..." : "Review"}
               </button>
               <button
                 type="button"
-                onClick={handleRun}
-                disabled={isRunning}
+                onClick={() => { handleRun(code, language) }}
+                className="rounded-md px-3 py-1.5 text-sm text-muted transition-colors hover:bg-border/50 hover:text-text"
+                disabled={executeState == "submitting" || executeState == "running" || reviewState == "reviewing"}
+              >
+                {executeState == "running" ? "Running..." : "Run"}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSubmit(code, language)}
+                disabled={executeState == "submitting" || executeState == "running" || reviewState == "reviewing"}
                 className="rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {isRunning ? "Running…" : "Run"}
+                {executeState == "submitting" ? "Submitting…" : "Submit"}
               </button>
             </div>
           </div>
@@ -154,6 +205,7 @@ function Problem() {
               beforeMount={defineTheme}
               options={EDITOR_OPTIONS}
               loading={<div className="text-sm text-muted">Loading editor…</div>}
+              language={language}
             />
           </div>
         </section>
@@ -170,10 +222,10 @@ function Problem() {
         <section style={bottomStyle} className="min-h-0">
           <ConsolePanel
             testCases={mockTestCases}
-            results={results}
-            isRunning={isRunning}
+            dispatcherData={dispatcherData}
+            executeState={executeState}
+            reviewState={reviewState}
             aiOverview={aiOverview}
-            onRequestAIOverview={handleRequestAIOverview}
             activeTab={activeTab}
             onTabChange={setActiveTab}
           />
@@ -182,5 +234,3 @@ function Problem() {
     </div>
   );
 }
-
-export default Problem;
