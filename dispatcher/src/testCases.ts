@@ -40,6 +40,13 @@ type LessonQuestionsIncompleteTestCases = Record<LessonId, IncompleteTestCases>;
 type UnitLessonsIncompleteTestCases = Record<UnitId, LessonQuestionsIncompleteTestCases>;
 
 const testCaseDefinitions: UnitLessonsIncompleteTestCases = {
+    "testingUnitName": {
+        "testingLessonName": {
+            "testingQuestionName": {
+                cases: [],
+            },
+        },
+    },
     "arrays": {
         "array-basics": {
             "1": {
