@@ -102,9 +102,7 @@ class ApiServer {
                     }
                     break;
                 case "GET":
-                    if (req.url === "/testCases") {
-                        await this.getTestCases(req, res);
-                    } else if (req.url === "/health") {
+                    if (req.url === "/health") {
                         res.writeHead(200).end();
                     }
                     break;
