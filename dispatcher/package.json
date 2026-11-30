@@ -6,7 +6,7 @@
   "type": "module",
   "main": "main.ts",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "tsc && vitest",
     "dev": "tsc && tsx src/main.ts",
     "start": "tsx src/main.ts"
   },
@@ -17,6 +17,7 @@
   },
   "devDependencies": {
     "@types/dockerode": "^4.0.1",
-    "@types/node": "^26.6.4"
+    "@types/node": "^26.6.4",
+    "vitest": "^5.1.2"
   }
 }
