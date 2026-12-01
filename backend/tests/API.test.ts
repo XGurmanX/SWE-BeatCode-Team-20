@@ -455,3 +455,139 @@ describe('/prerequisites', () => {
     testGetEndpoint('/prerequisites');
     testUnsupportedMethods('/prerequisites');
 });
+
+// AI Feedback API
+
+describe('/ai/feedback', () => {
+    const path = '/ai/feedback';
+    const url = `${serverUrl}${path}`;
+    const method = "POST";
+
+    const validBody = {
+        unitId,
+        lessonId,
+        problemId: exerciseNumber,
+        code: "def solve(nums):\n    return sorted(nums)",
+        language: "python",
+    };
+
+    const postFeedback = (body: unknown) =>
+        fetch(url, {
+            method,
+            headers,
+            body: JSON.stringify(body),
+        });
+
+    testUnsupportedMethods(path, [
+        "GET",
+        "PUT",
+        "PATCH",
+        "DELETE",
+    ]);
+
+    // Validation (these never reach Gemini)
+
+    test('POST with empty body returns status 400', async () => {
+        const fetchResult = await postFeedback({});
+
+        expect(fetchResult.status).toBe(400);
+    });
+
+    test('POST with invalid JSON returns status 400', async () => {
+        const fetchResult = await fetch(url, {
+            method,
+            headers,
+            body: `{ unitId: "${unitId}", code: "x" }`,
+        });
+
+        expect(fetchResult.status).toBe(400);
+    });
+
+    test.each<[string, Record<string, unknown>]>([
+        ['missing unitId', { unitId: undefined }],
+        ['blank unitId', { unitId: "   " }],
+        ['incorrect unitId type', { unitId: 5 }],
+        ['missing lessonId', { lessonId: undefined }],
+        ['blank lessonId', { lessonId: "" }],
+        ['incorrect problemId type', { problemId: "1" }],
+        ['negative problemId', { problemId: -1 }],
+        ['fractional problemId', { problemId: 1.5 }],
+        ['missing code', { code: undefined }],
+        ['blank code', { code: "  \n " }],
+        ['missing language', { language: undefined }],
+        ['blank language', { language: "" }],
+    ])('POST with %s returns status 400', async (_name, override) => {
+        const fetchResult = await postFeedback({ ...validBody, ...override });
+
+        expect(fetchResult.status).toBe(400);
+        expect(await fetchResult.json()).toEqual({
+            error: "Invalid or missing request fields",
+        });
+    });
+
+    test.each<[string, string]>([
+        ['code', "x".repeat(20001)],
+        ['unitId', "x".repeat(101)],
+        ['lessonId', "x".repeat(101)],
+        ['language', "x".repeat(51)],
+    ])('POST with oversized %s returns status 413', async (field, value) => {
+        const fetchResult = await postFeedback({ ...validBody, [field]: value });
+
+        expect(fetchResult.status).toBe(413);
+    });
+
+    // Problem lookup (reaches the database, but not Gemini)
+
+    test('POST with non-existent unit ID returns status 404', async () => {
+        const fetchResult = await postFeedback({
+            ...validBody,
+            unitId: "fakeUnitId",
+        });
+
+        expect(fetchResult.status).toBe(404);
+    });
+
+    test('POST with non-existent lesson ID returns status 404', async () => {
+        const fetchResult = await postFeedback({
+            ...validBody,
+            lessonId: "fakeLessonId",
+        });
+
+        expect(fetchResult.status).toBe(404);
+    });
+
+    test('POST with non-existent problem number returns status 404', async () => {
+        const fetchResult = await postFeedback({
+            ...validBody,
+            problemId: 99999,
+        });
+
+        expect(fetchResult.status).toBe(404);
+    });
+
+    // Live Gemini call: uses API quota and the answer varies between runs,
+    // so it only runs when RUN_GEMINI_TESTS=true and checks the shape,
+    // not exact wording.
+
+    const bigO = /^O\(.+\)$/;
+
+    test.skipIf(process.env.RUN_GEMINI_TESTS !== "true")(
+        'POST with valid body returns time and space complexity',
+        async () => {
+            const fetchResult = await postFeedback(validBody);
+
+            expect(fetchResult.status).toBe(200);
+
+            const body = await fetchResult.json();
+
+            expect(Object.keys(body).sort()).toEqual(
+                ["hint", "review", "spaceEfficiency", "timeEfficiency"]
+            );
+            expect(body.timeEfficiency).toMatch(bigO);
+            expect(body.spaceEfficiency).toMatch(bigO);
+            expect(body.review).toBeTypeOf("string");
+            expect(body.hint).toBeTypeOf("string");
+        },
+        30000
+    );
+});
