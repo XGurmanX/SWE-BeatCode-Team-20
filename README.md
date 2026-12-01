@@ -8,8 +8,10 @@ Requirements:
 - Docker Compose
 - NodeJS 22.x/24.x
 
+#### Step 1.
 Follow the Dispatcher setup instructions [here](./dispatcher/README.md) to set up docker to run Firecracker Kata Containers.
 
+#### Step 2.
 Create a .env file in the root of the project, and set these variables:
 ```sh
 # Database variables
@@ -19,6 +21,12 @@ MYSQL_PASSWORD
 AUTH0_DOMAIN
 AUTH0_AUDIENCE
 AUTH0_CLIENT_ID
+```
+
+#### Step 3.
+Within `./frontend`, create a file named `.env.development` with these contents. If you access the dev server from a different URL, make sure to use that URL instead.
+```sh
+VITE_API_BASE_URL=http://localhost:8089
 ```
 
 For developing the frontend, you may need to generate certificates for HTTPS if you access the webserver anywhere other than `localhost` or `127.0.0.0/8`. See [Setting up HTTPS](./frontend/README.md) for instructions on setting up local HTTPS for the frontend development server.
