@@ -10,8 +10,8 @@ services:
       MYSQL_DATABASE: ${MYSQL_DATABASE:-beatcode}
       MYSQL_USER: ${MYSQL_USER:-beatcode}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD}
-    volumes:
-      - mysql_data:/var/lib/mysql
+    tmpfs:
+      - /var/lib/mysql
     healthcheck:
       test:
         - CMD-SHELL
@@ -95,6 +95,3 @@ services:
       - backend
     expose:
       - "80"
-
-volumes:
-  mysql_data:
