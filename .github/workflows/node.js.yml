@@ -1,34 +1,74 @@
-# This workflow will do a clean installation of node dependencies, cache/restore them, build the source code and run tests across different versions of node
-# For more information see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-nodejs
-
-name: Dispatcher CI
+name: CI
 
 on:
   push:
-    branches: [ "dev" ]
+    branches: ["main", "dev", "prod", "dev-prod-test"]
+
   pull_request:
-    branches: [ "dev" ]
+    branches: ["main", "dev", "prod", "dev-prod-test"]
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
-  build:
-
+  backend-tests:
+    name: Backend API Tests
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.x'
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify Docker availability
+        run: docker info
+
+      - name: Run backend API tests
+        run: npm test
+
+  dispatcher-tests:
+    name: Dispatcher Tests (Node ${{ matrix.node-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     strategy:
       matrix:
         node-version: [22.x, 24.x]
-        # See supported Node.js release schedule at https://nodejs.org/en/about/releases/
+
+    defaults:
+      run:
+        working-directory: dispatcher
 
     steps:
-    - uses: actions/checkout@v4
-    - name: Use Node.js ${{ matrix.node-version }}
-      uses: actions/setup-node@v4
-      with:
-        node-version: ${{ matrix.node-version }}
-        cache: 'npm'
-    - name: Install dependencies
-      run: npm ci
-      working-directory: dispatcher
-    - name: Run tests
-      run: npm test
-      working-directory: dispatcher
+      - uses: actions/checkout@v4
+
+      - name: Use Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+          cache-dependency-path: dispatcher/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify Docker availability
+        run: docker info
+
+      - name: Run dispatcher tests
+        run: npm test
