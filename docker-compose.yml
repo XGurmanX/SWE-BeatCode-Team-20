@@ -43,8 +43,8 @@ services:
     restart: unless-stopped
     environment:
       LISTEN_PORT: "2000"
-    ports:
-    - "2000:2000"
+    expose:
+    - "2000"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - /tmp/beatcode-dispatcher-source:/tmp/beatcode-dispatcher-source
