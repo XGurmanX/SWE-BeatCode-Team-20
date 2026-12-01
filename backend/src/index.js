@@ -10,7 +10,7 @@ import learningPathRouter from './routes/learningPath.js';
 import prerequisitesRouter from './routes/prerequisites.js';
 
 const app = express();
-const port = Number(process.env.PORT) || 1234;
+const port = Number(process.env.PORT || 1234);
 
 // Middleware
 app.use(express.json());
@@ -56,6 +56,12 @@ app.use((err, _req, res, _next) => {
 });
 
 // Start server
-app.listen(port, () => {
-  console.log(`backend listening on ${port}`);
+const server = app.listen(port, process.env.LISTEN_HOST, () => {
+  const address = server.address();
+
+  console.log(`backend listening on ${address.port}`);
+
+  if (process.send) {
+    process.send({ port: address.port });
+  }
 });
