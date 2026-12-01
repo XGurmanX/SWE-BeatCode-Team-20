@@ -1,9 +1,7 @@
-// import { useUnitTest } from "../../hooks/useUnitTest"; // adjust path
 import UnitHeader from "./UnitHeader";
 import UnitStats from "./UnitStats";
 import UnitDescription from "./UnitDescription";
 import LessonList from "./LessonList";
-// import { buildLessons, summarizeLessons } from "./LessonProgress";
 import { useNavigate } from "react-router";
 import useUnitOverview from "../../hooks/useUnitOverview";
 import { Spinner } from "../exercise/PanelParts";
@@ -15,7 +13,7 @@ type UnitOverviewProp = {
 
 export default function UnitOverview({ unitId }: UnitOverviewProp) {
 
-  const { unitOverview, status: unitOverviewStatus } = useUnitOverview(unitId, "test-user");
+  const { unitOverview, status: unitOverviewStatus } = useUnitOverview(unitId);
   
   const navigate = useNavigate();
 
@@ -27,9 +25,6 @@ export default function UnitOverview({ unitId }: UnitOverviewProp) {
   if (unitOverviewStatus == "Running") return <Spinner />;
   if (unitOverviewStatus == "Error" || !unitOverview) return <h3>Cannot display unit overview</h3>
 
-  // const lessons = buildLessons(unit.lessonOverviews, progress);
-  // const { lessonsCompleted, totalLessons, problemsSolved, totalProblems } = summarizeLessons(lessons);
-  console.log()
 
   const lessons = unitOverview.lessonOverviews
   const difficulty = "Beginner"; // not in UnitOverview yet

@@ -9,6 +9,7 @@ import LessonLayout from "./layouts/LessonLayout"
 import Problem from "./pages/lesson/Problem"
 import ProtectRoutes from "./components/auth/ProtectRoutes"
 import RootRedirect from "./components/auth/RootRedirect"
+import Example from "./pages/lesson/Example"
 
 function App() {
   return (
@@ -28,7 +29,7 @@ function App() {
 
         <Route path="/unit/:unitId/lesson/:lessonId" element={<LessonLayout />}>
           <Route path="video" element={<Video />}></Route>
-          <Route path="example" element={<Video />}></Route>
+          <Route path="example" element={<Example />}></Route>
           <Route path="problem/:problemId" element={<Problem />}></Route>
         </Route>
       </Route>

@@ -31,7 +31,11 @@ export default defineConfig(({ command }) => {
       https,
       proxy: {
         '/api': {
-          target: process.env.API_PROXY_TARGET || 'http://localhost:8089',
+          target: process.env.API_PROXY_TARGET || 'http://localhost:80',
+          changeOrigin: true,
+        },
+        '/dispatcher': {
+          target: process.env.API_PROXY_TARGET || 'http://localhost:80',
           changeOrigin: true,
         },
       },

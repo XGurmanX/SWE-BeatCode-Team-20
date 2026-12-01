@@ -1,22 +1,20 @@
 import { useEffect, useState } from "react";
-import type { Unit } from "../testData/reactFlowNodes";
-import { useApi } from "./useApi";
+import { useBackend } from "./useBackend";
+import type { Unit } from "../types/borrowed/data/unitType";
+import type { UnitsResponse } from "../types/hooks/useUnitsTypes";
 
-export type UnitsResponse = {
-    units: Unit[];
-};
 
 export default function useUnits() {
     const [status, setStatus] = useState<"Running" | "Finished" | "Error">("Running");
     const [units, setUnits] = useState<Unit[] | null>(null);
-    const {apiFetch} = useApi();
+    const {backendFetch} = useBackend();
 
     useEffect(() => {
         async function load() {
             setStatus("Running");
 
             try {
-                const data = await apiFetch<UnitsResponse>(`/learning-path`, "GET");
+                const data = await backendFetch<UnitsResponse>(`/api/learning-path`, "GET");
                 setUnits(data.units);
                 setStatus("Finished");
             } catch (err) {
@@ -26,7 +24,7 @@ export default function useUnits() {
         }
 
         load();
-    }, [apiFetch]);
+    }, [backendFetch]);
 
     return { units, status };
 }

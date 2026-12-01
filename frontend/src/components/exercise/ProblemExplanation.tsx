@@ -1,5 +1,5 @@
 import InlineText, { RichText } from "./InlineText";
-import type { ExerciseOverview, Difficulty } from "../../hooks/useExerciseOverview";
+import type { ExerciseOverview, Difficulty } from "../../types/borrowed/data/exerciseOverviewTypes"
 
 const DIFFICULTY_STYLES: Record<Difficulty, string> = {
   Easy: "bg-success/10 text-success",

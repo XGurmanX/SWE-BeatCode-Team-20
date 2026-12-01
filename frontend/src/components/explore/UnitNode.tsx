@@ -1,6 +1,6 @@
-import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
-import type { Unit } from "../../testData/reactFlowNodes";
-export type UnitNodeType = Node< Unit , 'unit'>
+import { Handle, Position, type NodeProps } from "@xyflow/react";
+import type { UnitNodeType } from "../../types/components/explore/unitNodeTypes";
+
 
 export function UnitNode({data}: NodeProps<UnitNodeType>) {
     const { title, lessonsDone, lessonsTotal } = data

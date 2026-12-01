@@ -6,6 +6,19 @@ const router = Router();
 
 // GET /api/units/:unitId/progress
 router.get('/:unitId/progress', async (req, res) => {
+  // Verify that the unit exists
+  const [[unit]] = await pool.query(`
+    SELECT unit_id
+    FROM units
+    WHERE slug = ?
+  `, [req.params.unitId]);
+
+  if (!unit) {
+    return res.status(404).json({
+      error: 'Unit not found',
+    });
+  }
+
   const user = await findOrCreateUser(
     req.auth0Id,
     req.get('authorization')
@@ -19,16 +32,15 @@ router.get('/:unitId/progress', async (req, res) => {
       COALESCE(p.example_completed, 0) AS exampleCompleted,
       COALESCE(p.questions_completed, 0) AS questionsCompleted
     FROM lessons l
-    JOIN units u ON u.unit_id = l.unit_id
     LEFT JOIN lesson_progress p
       ON p.lesson_id = l.lesson_id
       AND p.user_id = ?
-    WHERE u.slug = ?
+    WHERE l.unit_id = ?
     ORDER BY l.lesson_id
   `, [
     String(user.id),
     user.id,
-    req.params.unitId,
+    unit.unit_id,
   ]);
 
   res.json(rows.map(row => ({

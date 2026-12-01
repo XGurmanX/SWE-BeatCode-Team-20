@@ -2,6 +2,7 @@
 import express from 'express';
 
 import { requireUser } from './middleware/requireUser.js';
+import { pool } from './db.js';
 import aiRouter from './routes/ai.js';
 import meRouter from './routes/me.js';
 import unitsRouter from './routes/units.js';
@@ -9,10 +10,20 @@ import learningPathRouter from './routes/learningPath.js';
 import prerequisitesRouter from './routes/prerequisites.js';
 
 const app = express();
-const port = Number(process.env.PORT) || 1234;
+const port = Number(process.env.PORT || 1234);
 
 // Middleware
 app.use(express.json());
+
+// Backend automated health check
+app.get('/health', async (_req, res) => {
+    try {
+        await pool.query('SELECT 1');
+        res.json({ status: 'ok', db: 'ok'});
+    } catch {
+        res.status(503).json({ status: 'error', db: 'down'});
+    }
+});
 
 // Authentication for all API routes
 app.use('/api', requireUser);
@@ -45,6 +56,12 @@ app.use((err, _req, res, _next) => {
 });
 
 // Start server
-app.listen(port, () => {
-  console.log(`backend listening on ${port}`);
+const server = app.listen(port, process.env.LISTEN_HOST, () => {
+  const address = server.address();
+
+  console.log(`backend listening on ${address.port}`);
+
+  if (process.send) {
+    process.send({ port: address.port });
+  }
 });

@@ -1,7 +1,8 @@
 import http from "http";
-import { testCases } from "./testCases";
-import { Language } from "./sandbox";
-import type { QuestionId, SandboxRunner } from "./sandbox";
+import { getTestCases, testCases } from "./testCases";
+import { Language } from "./sandboxTypes";
+import type { LessonId, QuestionId, UnitId } from "./sandboxTypes";
+import type { SandboxRunner } from "./sandbox";
 
 /**
  * Checks whether an object has only the keys provided in keys.
@@ -18,14 +19,16 @@ function onlyContainsKeys(obj: Object, keys: string[]): boolean {
 interface CodeExecutionSchema {
     sourceCode: string;
     language: Language;
+    unitId: UnitId;
+    lessonId: LessonId;
     questionId: QuestionId;
 }
 
 /**
- * Checks whether a value is an object that fits the shape of ApiRunSchema.
+ * Checks whether a value is an object that fits the shape of CodeExecutionSchema.
  *
  * @param data - The object to check.
- * @returns Whether the value conforms to ApiRunSchema.
+ * @returns Whether the value conforms to CodeExecutionSchema.
  */
 function isCodeExecutionSchema(data: unknown): data is CodeExecutionSchema {
     if (typeof data !== "object" || data === null) {
@@ -34,12 +37,16 @@ function isCodeExecutionSchema(data: unknown): data is CodeExecutionSchema {
     const obj = data as CodeExecutionSchema;
 
     return typeof obj.sourceCode === "string"
+        && typeof obj.unitId === "string"
+        && typeof obj.lessonId === "string"
         && typeof obj.questionId === "string"
         && Object.values(Language).includes(obj.language)
-        && onlyContainsKeys(obj, ["sourceCode", "questionId", "language"]);
+        && onlyContainsKeys(obj, ["sourceCode", "unitId", "lessonId", "questionId", "language"]);
 }
 
 interface GetTestCasesSchema {
+    unitId: UnitId;
+    lessonId: LessonId;
     questionId: QuestionId;
 }
 
@@ -54,8 +61,10 @@ function isGetTestCasesSchema(data: unknown): data is GetTestCasesSchema {
         return false;
     }
     const obj = data as GetTestCasesSchema;
-    return typeof obj.questionId === "string"
-        && onlyContainsKeys(obj, ["questionId"]);
+    return typeof obj.unitId === "string"
+        && typeof obj.lessonId === "string"
+        && typeof obj.questionId === "string"
+        && onlyContainsKeys(obj, ["unitId", "lessonId", "questionId"]);
 }
 
 /**
@@ -87,15 +96,19 @@ class ApiServer {
                         case "/submit":
                             await this.handleCodeExecution(req, res, true);
                             break;
+                        case "/testCases":
+                            await this.getTestCases(req, res);
+                            break;
                     }
                     break;
                 case "GET":
-                    if (req.url === "/testCases") {
-                        await this.getTestCases(req, res);
+                    if (req.url === "/health") {
+                        res.writeHead(200).end();
                     }
                     break;
             }
             if (!res.writableEnded) {
+                console.error(`${req.url} received request to unknown route`);
                 res.writeHead(404).end();
             }
         });
@@ -126,15 +139,21 @@ class ApiServer {
     private static async readPayload(req: http.IncomingMessage, maxLength: number): Promise<string> {
         const chunks: Buffer[] = [];
         let length = 0;
+        let exceedsMaxLength = false;
 
         for await (const chunk of req) {
             length += chunk.length;
 
             if (length > maxLength) {
-                throw new Error("Request body exceeds maximum length");
+                exceedsMaxLength = true;
+                continue;
             }
 
             chunks.push(chunk);
+        }
+
+        if (exceedsMaxLength) {
+            throw new Error("Request body exceeds maximum length");
         }
 
         return Buffer.concat(chunks).toString("utf8");
@@ -155,6 +174,7 @@ class ApiServer {
         typeGuard: (data: unknown) => data is T
     ): Promise<T | undefined> {
         if (!ApiServer.isMediaType(req, "application/json")) {
+            console.error(`${req.url} JSON endpoint received request that didn't have "application/json" header`);
             res.writeHead(415).end();
             return;
         }
@@ -163,12 +183,13 @@ class ApiServer {
             .catch(e => {
                 if (e instanceof Error &&
                     e.message === "Request body exceeds maximum length") {
+                    console.error(`${req.url} received oversized body`);
                     res.writeHead(413).end();
                 } else {
+                    console.error(`${req.url} internal server error reading request body`);
                     res.writeHead(500).end();
                 }
                 console.error("Error reading request body", e);
-                return;
             });
         if (payload === undefined) {
             return;
@@ -202,7 +223,15 @@ class ApiServer {
         if (data === undefined) {
             return;
         }
-        await this.runner.exec(data.sourceCode, data.language, data.questionId, isSubmission).then(result => {
+
+        const questionTestCases = getTestCases(testCases, data.unitId, data.lessonId, data.questionId)
+        if (questionTestCases === undefined) {
+            console.error(`${req.url} received request for unknown question`);
+            res.writeHead(404).end();
+            return;
+        }
+
+        await this.runner.exec(data, isSubmission).then(result => {
             res.writeHead(200, { "Content-Type": "application/json" }).write(JSON.stringify(result));
             res.end();
         }).catch(e => {
@@ -212,7 +241,7 @@ class ApiServer {
     }
 
     /**
-     * Handles requests for GET /testCases.
+     * Handles requests for PUT /testCases.
      *
      * Responds with the test cases for the provided questionId.
      *
@@ -225,12 +254,13 @@ class ApiServer {
             return;
         }
 
-        if (!(data.questionId in testCases)) {
+        const questionTestCases = getTestCases(testCases, data.unitId, data.lessonId, data.questionId)
+        if (questionTestCases === undefined) {
+            console.error(`${req.url} received request for unknown question`);
             res.writeHead(404).end();
             return;
         }
-
-        const publicTestCases = testCases[data.questionId].cases.filter(testCase => !testCase.isSecret);
+        const publicTestCases = questionTestCases.cases.filter(testCase => !testCase.isSecret);
 
         res.writeHead(200, { "Content-Type": "application/json" }).write(JSON.stringify(publicTestCases));
         res.end();
