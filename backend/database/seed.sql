@@ -1,9 +1,9 @@
 USE beatcode;
 
+INSERT IGNORE INTO units (unit_id, slug, title, description) VALUES (1, 'arrays', 'Arrays', 'Master the most fundamental data structure in programming. Learn how arrays are stored in memory, how to traverse and manipulate them efficiently, and the core patterns that unlock hundreds of interview problems.');
 -- Seed curriculum data only. Real user progress is created after Auth0 login.
-INSERT INTO units (unit_id, slug, title, description) VALUES (1, 'arrays', 'Arrays', 'Master the most fundamental data structure in programming. Learn how arrays are stored in memory, how to traverse and manipulate them efficiently, and the core patterns that unlock hundreds of interview problems.');
 
-INSERT INTO lessons (lesson_id, unit_id, slug, title, description, time_estimate, planned_questions) VALUES
+INSERT IGNORE INTO lessons (lesson_id, unit_id, slug, title, description, time_estimate, planned_questions) VALUES
   (1, 1, 'array-basics', 'Array Fundamentals', 'Understand how arrays work under the hood: contiguous memory, indexing, and the time complexity of common operations like access, insertion, and deletion.', 20, 3),
   (2, 1, 'array-traversal', 'Traversal & Iteration', 'Practice iterating forwards, backwards, and in steps. Learn to track running values like sums, maximums, and counts in a single pass.', 25, 3),
   (3, 1, 'array-two-pointers', 'Two Pointers', 'Use two indices moving toward each other or in the same direction to solve problems like pair sums, reversing, and removing duplicates in O(n) time.', 40, 3),
@@ -15,9 +15,9 @@ INSERT INTO lessons (lesson_id, unit_id, slug, title, description, time_estimate
   (9, 1, 'array-2d', '2D Arrays & Matrices', 'Navigate grids row by row and column by column. Solve spiral traversal, matrix rotation, and set-matrix-zeroes problems.', 45, 3),
   (10, 1, 'array-review', 'Unit Review: Mixed Practice', 'Put it all together with a mixed set of problems that require choosing the right array technique on your own.', 60, 3);
 
-INSERT INTO lesson_videos (lesson_id, video_id, title) VALUES (1, 'O9v10jQkm5c', 'Array Fundamentals - Video');
+INSERT IGNORE INTO lesson_videos (lesson_id, video_id, title) VALUES (1, 'O9v10jQkm5c', 'Array Fundamentals - Video');
 
-INSERT INTO learning_topics (slug, title, lessons_total) VALUES
+INSERT IGNORE INTO learning_topics (slug, title, lessons_total) VALUES
   ('arrays', 'Arrays & Hashing', 3),
   ('two-pointer', 'Two Pointer', 3),
   ('stack', 'Stack', 3),
@@ -37,7 +37,7 @@ INSERT INTO learning_topics (slug, title, lessons_total) VALUES
   ('bit-manipulation', 'Bit Manipulation', 2),
   ('math', 'Math & Geometry', 3);
 
-INSERT INTO prerequisites (prerequisite_slug, topic_slug) VALUES
+INSERT IGNORE INTO prerequisites (prerequisite_slug, topic_slug) VALUES
   ('arrays', 'two-pointer'),
   ('arrays', 'stack'),
   ('two-pointer', 'binary-search'),
@@ -72,8 +72,8 @@ SET @array_basics_lesson_id = (
   WHERE u.slug = 'arrays' AND l.slug = 'array-basics'
 );
 
+INSERT IGNORE INTO exercises
 -- 1. Best Time to Buy and Sell Stock (Easy)
-INSERT INTO exercises
   (lesson_id, slug, number, title, difficulty, tags, description, examples, constraints_json)
 VALUES (
   @array_basics_lesson_id,
@@ -94,16 +94,19 @@ Print the answer to stdout as a string, such as `5`.',
   '[{"input":"prices = [7,1,5,3,6,4]","output":"5","explanation":"Buy on day 1 (price 1) and sell on day 4 (price 6) for a profit of 6 - 1 = 5."},{"input":"prices = [7,6,4,3,1]","output":"0","explanation":"The price falls every day, so no trade makes a profit."}]',
   '["`1 <= prices.length <= 10^5`","`0 <= prices[i] <= 10^4`"]'
 );
-SET @array_basics_exercise_id = LAST_INSERT_ID();
+SET @array_basics_exercise_id = (
+  SELECT exercise_id FROM exercises
+  WHERE lesson_id = @array_basics_lesson_id AND slug = 'best-time-to-buy-and-sell-stock'
+);
 
-INSERT INTO exercise_test_cases (exercise_id, id, input_data, expected) VALUES
+INSERT IGNORE INTO exercise_test_cases (exercise_id, id, input_data, expected) VALUES
   (@array_basics_exercise_id, 'tc1', '{"prices":[7,1,5,3,6,4]}', '5'),
   (@array_basics_exercise_id, 'tc2', '{"prices":[7,6,4,3,1]}', '0'),
   (@array_basics_exercise_id, 'tc3', '{"prices":[2,4,1]}', '2'),
   (@array_basics_exercise_id, 'tc4', '{"prices":[3,2,6,5,0,3]}', '4');
 
+INSERT IGNORE INTO exercises
 -- 2. Product of Array Except Self (Medium)
-INSERT INTO exercises
   (lesson_id, slug, number, title, difficulty, tags, description, examples, constraints_json)
 VALUES (
   @array_basics_lesson_id,
@@ -124,16 +127,19 @@ Print the answer to stdout as a string, such as `[24,12,8,6]` (no spaces).',
   '[{"input":"nums = [1,2,3,4]","output":"[24,12,8,6]","explanation":"answer[0] = 2 * 3 * 4 = 24, answer[1] = 1 * 3 * 4 = 12, and so on."},{"input":"nums = [-1,1,0,-3,3]","output":"[0,0,9,0,0]"}]',
   '["`2 <= nums.length <= 10^5`","`-30 <= nums[i] <= 30`","The product of any prefix or suffix of `nums` fits in a 32-bit integer."]'
 );
-SET @array_basics_exercise_id = LAST_INSERT_ID();
+SET @array_basics_exercise_id = (
+  SELECT exercise_id FROM exercises
+  WHERE lesson_id = @array_basics_lesson_id AND slug = 'product-of-array-except-self'
+);
 
-INSERT INTO exercise_test_cases (exercise_id, id, input_data, expected) VALUES
+INSERT IGNORE INTO exercise_test_cases (exercise_id, id, input_data, expected) VALUES
   (@array_basics_exercise_id, 'tc1', '{"nums":[1,2,3,4]}', '[24,12,8,6]'),
   (@array_basics_exercise_id, 'tc2', '{"nums":[-1,1,0,-3,3]}', '[0,0,9,0,0]'),
   (@array_basics_exercise_id, 'tc3', '{"nums":[2,3]}', '[3,2]'),
   (@array_basics_exercise_id, 'tc4', '{"nums":[0,0]}', '[0,0]');
 
+INSERT IGNORE INTO exercises
 -- 3. Trapping Rain Water (Hard)
-INSERT INTO exercises
   (lesson_id, slug, number, title, difficulty, tags, description, examples, constraints_json)
 VALUES (
   @array_basics_lesson_id,
@@ -152,9 +158,12 @@ Print the answer to stdout as a string, such as `6`.',
   '[{"input":"height = [0,1,0,2,1,0,1,3,2,1,2,1]","output":"6","explanation":"Water collects in the dips between the taller bars, adding up to 6 units."},{"input":"height = [4,2,0,3,2,5]","output":"9"}]',
   '["`1 <= height.length <= 2 * 10^4`","`0 <= height[i] <= 10^5`"]'
 );
-SET @array_basics_exercise_id = LAST_INSERT_ID();
+SET @array_basics_exercise_id = (
+  SELECT exercise_id FROM exercises
+  WHERE lesson_id = @array_basics_lesson_id AND slug = 'trapping-rain-water'
+);
 
-INSERT INTO exercise_test_cases (exercise_id, id, input_data, expected) VALUES
+INSERT IGNORE INTO exercise_test_cases (exercise_id, id, input_data, expected) VALUES
   (@array_basics_exercise_id, 'tc1', '{"height":[0,1,0,2,1,0,1,3,2,1,2,1]}', '6'),
   (@array_basics_exercise_id, 'tc2', '{"height":[4,2,0,3,2,5]}', '9'),
   (@array_basics_exercise_id, 'tc3', '{"height":[1,2,3]}', '0'),
