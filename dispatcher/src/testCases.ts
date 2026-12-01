@@ -52,108 +52,108 @@ const testCaseDefinitions: UnitLessonsIncompleteTestCases = {
         },
     },
     "arrays": {
-    "array-basics": {
-        "1": {
-            interpreter: jsonInterpreter,
-            cases: [
-                {
-                    testName: "Case 1",
-                    commandArgs: [JSON.stringify({ prices: [7, 1, 5, 3, 6, 4] })],
-                    expected: { stdout: "5" },
-                    isSubmissionOnly: false,
-                    isSecret: false
-                },
-                {
-                    testName: "Case 2",
-                    commandArgs: [JSON.stringify({ prices: [7, 6, 4, 3, 1] })],
-                    expected: { stdout: "0" },
-                    isSubmissionOnly: false,
-                    isSecret: false
-                },
-                {
-                    testName: "Case 3",
-                    commandArgs: [JSON.stringify({ prices: [2, 4, 1] })],
-                    expected: { stdout: "2" },
-                    isSubmissionOnly: true,
-                    isSecret: true
-                },
-                {
-                    testName: "Case 4",
-                    commandArgs: [JSON.stringify({ prices: [3, 2, 6, 5, 0, 3] })],
-                    expected: { stdout: "4" },
-                    isSubmissionOnly: true,
-                    isSecret: true
-                },
-            ],
-        },
-        "2": {
-            interpreter: jsonInterpreter,
-            cases: [
-                {
-                    testName: "Case 1",
-                    commandArgs: [JSON.stringify({ nums: [1, 2, 3, 4] })],
-                    expected: { stdout: "[24,12,8,6]" },
-                    isSubmissionOnly: false,
-                    isSecret: false
-                },
-                {
-                    testName: "Case 2",
-                    commandArgs: [JSON.stringify({ nums: [-1, 1, 0, -3, 3] })],
-                    expected: { stdout: "[0,0,9,0,0]" },
-                    isSubmissionOnly: false,
-                    isSecret: false
-                },
-                {
-                    testName: "Case 3",
-                    commandArgs: [JSON.stringify({ nums: [2, 3] })],
-                    expected: { stdout: "[3,2]" },
-                    isSubmissionOnly: true,
-                    isSecret: true
-                },
-                {
-                    testName: "Case 4",
-                    commandArgs: [JSON.stringify({ nums: [0, 0] })],
-                    expected: { stdout: "[0,0]" },
-                    isSubmissionOnly: true,
-                    isSecret: true
-                },
-            ],
-        },
-        "3": {
-            interpreter: jsonInterpreter,
-            cases: [
-                {
-                    testName: "Case 1",
-                    commandArgs: [JSON.stringify({ height: [0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1] })],
-                    expected: { stdout: "6" },
-                    isSubmissionOnly: false,
-                    isSecret: false
-                },
-                {
-                    testName: "Case 2",
-                    commandArgs: [JSON.stringify({ height: [4, 2, 0, 3, 2, 5] })],
-                    expected: { stdout: "9" },
-                    isSubmissionOnly: false,
-                    isSecret: false
-                },
-                {
-                    testName: "Case 3",
-                    commandArgs: [JSON.stringify({ height: [1, 2, 3] })],
-                    expected: { stdout: "0" },
-                    isSubmissionOnly: true,
-                    isSecret: true
-                },
-                {
-                    testName: "Case 4",
-                    commandArgs: [JSON.stringify({ height: [5, 0, 5] })],
-                    expected: { stdout: "5" },
-                    isSubmissionOnly: true,
-                    isSecret: true
-                },
-            ],
+        "array-basics": {
+            "1": {
+                interpreter: jsonInterpreter,
+                cases: [
+                    {
+                        testName: "Case 1",
+                        commandArgs: [JSON.stringify({ prices: [7, 1, 5, 3, 6, 4] })],
+                        expected: { stdout: 5 },
+                        isSubmissionOnly: false,
+                        isSecret: false
+                    },
+                    {
+                        testName: "Case 2",
+                        commandArgs: [JSON.stringify({ prices: [7, 6, 4, 3, 1] })],
+                        expected: { stdout: 0 },
+                        isSubmissionOnly: false,
+                        isSecret: false
+                    },
+                    {
+                        testName: "Case 3",
+                        commandArgs: [JSON.stringify({ prices: [2, 4, 1] })],
+                        expected: { stdout: 2 },
+                        isSubmissionOnly: true,
+                        isSecret: true
+                    },
+                    {
+                        testName: "Case 4",
+                        commandArgs: [JSON.stringify({ prices: [3, 2, 6, 5, 0, 3] })],
+                        expected: { stdout: 4 },
+                        isSubmissionOnly: true,
+                        isSecret: true
+                    },
+                ],
+            },
+            "2": {
+                interpreter: jsonInterpreter,
+                cases: [
+                    {
+                        testName: "Case 1",
+                        commandArgs: [JSON.stringify({ nums: [1, 2, 3, 4] })],
+                        expected: { stdout: "[24,12,8,6]" },
+                        isSubmissionOnly: false,
+                        isSecret: false
+                    },
+                    {
+                        testName: "Case 2",
+                        commandArgs: [JSON.stringify({ nums: [-1, 1, 0, -3, 3] })],
+                        expected: { stdout: "[0,0,9,0,0]" },
+                        isSubmissionOnly: false,
+                        isSecret: false
+                    },
+                    {
+                        testName: "Case 3",
+                        commandArgs: [JSON.stringify({ nums: [2, 3] })],
+                        expected: { stdout: "[3,2]" },
+                        isSubmissionOnly: true,
+                        isSecret: true
+                    },
+                    {
+                        testName: "Case 4",
+                        commandArgs: [JSON.stringify({ nums: [0, 0] })],
+                        expected: { stdout: "[0,0]" },
+                        isSubmissionOnly: true,
+                        isSecret: true
+                    },
+                ],
+            },
+            "3": {
+                interpreter: jsonInterpreter,
+                cases: [
+                    {
+                        testName: "Case 1",
+                        commandArgs: [JSON.stringify({ height: [0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1] })],
+                        expected: { stdout: 6 },
+                        isSubmissionOnly: false,
+                        isSecret: false
+                    },
+                    {
+                        testName: "Case 2",
+                        commandArgs: [JSON.stringify({ height: [4, 2, 0, 3, 2, 5] })],
+                        expected: { stdout: 9 },
+                        isSubmissionOnly: false,
+                        isSecret: false
+                    },
+                    {
+                        testName: "Case 3",
+                        commandArgs: [JSON.stringify({ height: [1, 2, 3] })],
+                        expected: { stdout: 0 },
+                        isSubmissionOnly: true,
+                        isSecret: true
+                    },
+                    {
+                        testName: "Case 4",
+                        commandArgs: [JSON.stringify({ height: [5, 0, 5] })],
+                        expected: { stdout: 5 },
+                        isSubmissionOnly: true,
+                        isSecret: true
+                    },
+                ],
+            },
         },
     },
-},
 };
 
 function mapObject<T, U>(object: Record<string, T>, mapFunction: (object: T) => U) {
