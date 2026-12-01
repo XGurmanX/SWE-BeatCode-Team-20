@@ -84,28 +84,11 @@ INSERT INTO prerequisites (prerequisite_slug, topic_slug) VALUES
 ON DUPLICATE KEY UPDATE
   prerequisite_slug = VALUES(prerequisite_slug);
 
--- Two Sum exercise.
--- Find the parent lesson using unit and lesson slugs.
-
-INSERT INTO exercises (
-  lesson_id,
-  slug,
-  number,
-  title,
-  difficulty,
-  tags,
-  description,
-  examples,
-  constraints_json
-)
-SELECT
-  l.lesson_id,
-  'two-sum',
-  1,
-  'Two Sum',
-  'Easy',
-  '["Array", "Hash Table"]',
-  'Given an array of integers `nums` and an integer `target`, return the indices of the two numbers that add up to `target`.
+-- ---------------------------------------------------------------------------
+-- Array Basics exercises: Best Time to Buy and Sell Stock, Product of Array
+-- Except Self, Trapping Rain Water. Must come after the 'arrays' unit and
+-- 'array-basics' lesson are inserted above.
+-- ---------------------------------------------------------------------------
 
 SET @array_basics_lesson_id = (
   SELECT l.lesson_id
@@ -114,40 +97,90 @@ SET @array_basics_lesson_id = (
   WHERE u.slug = 'arrays' AND l.slug = 'array-basics'
 );
 
-The answer can be returned in any order.',
-  '[{"input": "nums = [2,7,11,15], target = 9", "output": "[0,1]", "explanation": "nums[0] + nums[1] = 2 + 7 = 9, so we return [0, 1]."}, {"input": "nums = [3,2,4], target = 6", "output": "[1,2]"}]',
-  '["`2 <= nums.length <= 10^4`", "`-10^9 <= nums[i] <= 10^9`", "`-10^9 <= target <= 10^9`", "Only one valid answer exists."]'
-FROM lessons AS l
-JOIN units AS u ON u.unit_id = l.unit_id
-WHERE u.slug = 'arrays'
-  AND l.slug = 'array-basics'
-ON DUPLICATE KEY UPDATE
-  number = VALUES(number),
-  title = VALUES(title),
-  difficulty = VALUES(difficulty),
-  tags = VALUES(tags),
-  description = VALUES(description),
-  examples = VALUES(examples),
-  constraints_json = VALUES(constraints_json);
+-- 1. Best Time to Buy and Sell Stock (Easy)
+INSERT INTO exercises
+  (lesson_id, slug, number, title, difficulty, tags, description, examples, constraints_json)
+VALUES (
+  @array_basics_lesson_id,
+  'best-time-to-buy-and-sell-stock',
+  1,
+  'Best Time to Buy and Sell Stock',
+  'Easy',
+  '["Array"]',
+  'You\'re given an array `prices`, where `prices[i]` is the price of a stock on day `i`.
 
+You may buy the stock on one day and sell it on a later day. Return the largest profit you can make from a single buy and sell.
 
--- Retrieve the exercise ID whether newly inserted or already existing.
+If no trade makes a profit, return `0`.
 
-SET @two_sum_exercise_id = (
-  SELECT e.exercise_id
-  FROM exercises AS e
-  JOIN lessons AS l ON e.lesson_id = l.lesson_id
-  JOIN units AS u ON l.unit_id = u.unit_id
-  WHERE u.slug = 'arrays'
-    AND l.slug = 'array-basics'
-    AND e.slug = 'two-sum'
+Your program receives the input as a stringified JSON object in its first positional command-line argument: `sys.argv[1]` in Python, `process.argv[2]` in JavaScript and `argv[1]` in C. For the first example, that\'s `{"prices":[7,1,5,3,6,4]}`. Check the argument count before reading it, parse the JSON, and read the `prices` array from it.
+
+Print the answer to stdout as a string, such as `5`.',
+  '[{"input":"prices = [7,1,5,3,6,4]","output":"5","explanation":"Buy on day 1 (price 1) and sell on day 4 (price 6) for a profit of 6 - 1 = 5."},{"input":"prices = [7,6,4,3,1]","output":"0","explanation":"The price falls every day, so no trade makes a profit."}]',
+  '["`1 <= prices.length <= 10^5`","`0 <= prices[i] <= 10^4`"]'
 );
+SET @array_basics_exercise_id = LAST_INSERT_ID();
 
+INSERT INTO exercise_test_cases (exercise_id, id, input_data, expected) VALUES
+  (@array_basics_exercise_id, 'tc1', '{"prices":[7,1,5,3,6,4]}', '5'),
+  (@array_basics_exercise_id, 'tc2', '{"prices":[7,6,4,3,1]}', '0'),
+  (@array_basics_exercise_id, 'tc3', '{"prices":[2,4,1]}', '2'),
+  (@array_basics_exercise_id, 'tc4', '{"prices":[3,2,6,5,0,3]}', '4');
 
-INSERT INTO exercise_test_cases (id, exercise_id, input_data, expected) VALUES
-  ('tc1', @two_sum_exercise_id, '{"nums": "[2,7,11,15]", "target": "9"}', '[0,1]'),
-  ('tc2', @two_sum_exercise_id, '{"nums": "[3,2,4]", "target": "6"}', '[1,2]'),
-  ('tc3', @two_sum_exercise_id, '{"nums": "[3,3]", "target": "6"}', '[0,1]')
-ON DUPLICATE KEY UPDATE
-  input_data = VALUES(input_data),
-  expected = VALUES(expected);
+-- 2. Product of Array Except Self (Medium)
+INSERT INTO exercises
+  (lesson_id, slug, number, title, difficulty, tags, description, examples, constraints_json)
+VALUES (
+  @array_basics_lesson_id,
+  'product-of-array-except-self',
+  2,
+  'Product of Array Except Self',
+  'Medium',
+  '["Array","Prefix Sum"]',
+  'Given an integer array `nums`, return an array `answer` where `answer[i]` is the product of every element of `nums` except `nums[i]`.
+
+Your solution must run in O(n) time and must not use division.
+
+The product of any prefix or suffix of `nums` fits in a 32-bit integer.
+
+Your program receives the input as a stringified JSON object in its first positional command-line argument: `sys.argv[1]` in Python, `process.argv[2]` in JavaScript and `argv[1]` in C. For the first example, that\'s `{"nums":[1,2,3,4]}`. Check the argument count before reading it, parse the JSON, and read the `nums` array from it.
+
+Print the answer to stdout as a string, such as `[24,12,8,6]` (no spaces).',
+  '[{"input":"nums = [1,2,3,4]","output":"[24,12,8,6]","explanation":"answer[0] = 2 * 3 * 4 = 24, answer[1] = 1 * 3 * 4 = 12, and so on."},{"input":"nums = [-1,1,0,-3,3]","output":"[0,0,9,0,0]"}]',
+  '["`2 <= nums.length <= 10^5`","`-30 <= nums[i] <= 30`","The product of any prefix or suffix of `nums` fits in a 32-bit integer."]'
+);
+SET @array_basics_exercise_id = LAST_INSERT_ID();
+
+INSERT INTO exercise_test_cases (exercise_id, id, input_data, expected) VALUES
+  (@array_basics_exercise_id, 'tc1', '{"nums":[1,2,3,4]}', '[24,12,8,6]'),
+  (@array_basics_exercise_id, 'tc2', '{"nums":[-1,1,0,-3,3]}', '[0,0,9,0,0]'),
+  (@array_basics_exercise_id, 'tc3', '{"nums":[2,3]}', '[3,2]'),
+  (@array_basics_exercise_id, 'tc4', '{"nums":[0,0]}', '[0,0]');
+
+-- 3. Trapping Rain Water (Hard)
+INSERT INTO exercises
+  (lesson_id, slug, number, title, difficulty, tags, description, examples, constraints_json)
+VALUES (
+  @array_basics_lesson_id,
+  'trapping-rain-water',
+  3,
+  'Trapping Rain Water',
+  'Hard',
+  '["Array","Two Pointers"]',
+  'You\'re given `n` non-negative integers in `height`, describing an elevation map where each bar has width `1`.
+
+Return how many units of water the map can hold after it rains.
+
+Your program receives the input as a stringified JSON object in its first positional command-line argument: `sys.argv[1]` in Python, `process.argv[2]` in JavaScript and `argv[1]` in C. For the first example, that\'s `{"height":[0,1,0,2,1,0,1,3,2,1,2,1]}`. Check the argument count before reading it, parse the JSON, and read the `height` array from it.
+
+Print the answer to stdout as a string, such as `6`.',
+  '[{"input":"height = [0,1,0,2,1,0,1,3,2,1,2,1]","output":"6","explanation":"Water collects in the dips between the taller bars, adding up to 6 units."},{"input":"height = [4,2,0,3,2,5]","output":"9"}]',
+  '["`1 <= height.length <= 2 * 10^4`","`0 <= height[i] <= 10^5`"]'
+);
+SET @array_basics_exercise_id = LAST_INSERT_ID();
+
+INSERT INTO exercise_test_cases (exercise_id, id, input_data, expected) VALUES
+  (@array_basics_exercise_id, 'tc1', '{"height":[0,1,0,2,1,0,1,3,2,1,2,1]}', '6'),
+  (@array_basics_exercise_id, 'tc2', '{"height":[4,2,0,3,2,5]}', '9'),
+  (@array_basics_exercise_id, 'tc3', '{"height":[1,2,3]}', '0'),
+  (@array_basics_exercise_id, 'tc4', '{"height":[5,0,5]}', '5');
