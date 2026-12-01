@@ -1,15 +1,7 @@
-
 USE beatcode;
 
--- Seed curriculum data only.
--- Existing user accounts and progress are preserved.
-
-INSERT INTO units (unit_id, slug, title, description) VALUES
-  (1, 'arrays', 'Arrays', 'Master the most fundamental data structure in programming. Learn how arrays are stored in memory, how to traverse and manipulate them efficiently, and the core patterns that unlock hundreds of interview problems.')
-ON DUPLICATE KEY UPDATE
-  title = VALUES(title),
-  description = VALUES(description);
-
+-- Seed curriculum data only. Real user progress is created after Auth0 login.
+INSERT INTO units (unit_id, slug, title, description) VALUES (1, 'arrays', 'Arrays', 'Master the most fundamental data structure in programming. Learn how arrays are stored in memory, how to traverse and manipulate them efficiently, and the core patterns that unlock hundreds of interview problems.');
 
 INSERT INTO lessons (lesson_id, unit_id, slug, title, description, time_estimate, planned_questions) VALUES
   (1, 1, 'array-basics', 'Array Fundamentals', 'Understand how arrays work under the hood: contiguous memory, indexing, and the time complexity of common operations like access, insertion, and deletion.', 20, 3),
@@ -21,20 +13,9 @@ INSERT INTO lessons (lesson_id, unit_id, slug, title, description, time_estimate
   (7, 1, 'array-sorting', 'Sorting-Based Techniques', 'Learn when sorting first simplifies a problem. Cover built-in sorts, custom comparators, merging intervals, and the trade-offs of O(n log n) preprocessing.', 35, 3),
   (8, 1, 'array-in-place', 'In-Place Manipulation', 'Modify arrays without extra space: rotating, partitioning, moving zeroes, and the Dutch National Flag algorithm.', 30, 3),
   (9, 1, 'array-2d', '2D Arrays & Matrices', 'Navigate grids row by row and column by column. Solve spiral traversal, matrix rotation, and set-matrix-zeroes problems.', 45, 3),
-  (10, 1, 'array-review', 'Unit Review: Mixed Practice', 'Put it all together with a mixed set of problems that require choosing the right array technique on your own.', 60, 3)
-ON DUPLICATE KEY UPDATE
-  title = VALUES(title),
-  description = VALUES(description),
-  time_estimate = VALUES(time_estimate),
-  planned_questions = VALUES(planned_questions);
+  (10, 1, 'array-review', 'Unit Review: Mixed Practice', 'Put it all together with a mixed set of problems that require choosing the right array technique on your own.', 60, 3);
 
-
-INSERT INTO lesson_videos (lesson_id, video_id, title) VALUES
-  (1, 'O9v10jQkm5c', 'Array Fundamentals - Video')
-ON DUPLICATE KEY UPDATE
-  video_id = VALUES(video_id),
-  title = VALUES(title);
-
+INSERT INTO lesson_videos (lesson_id, video_id, title) VALUES (1, 'O9v10jQkm5c', 'Array Fundamentals - Video');
 
 INSERT INTO learning_topics (slug, title, lessons_total) VALUES
   ('arrays', 'Arrays & Hashing', 3),
@@ -54,11 +35,7 @@ INSERT INTO learning_topics (slug, title, lessons_total) VALUES
   ('advanced-graphs', 'Advanced Graphs', 4),
   ('2d-dp', '2-D Dynamic Programming', 4),
   ('bit-manipulation', 'Bit Manipulation', 2),
-  ('math', 'Math & Geometry', 3)
-ON DUPLICATE KEY UPDATE
-  title = VALUES(title),
-  lessons_total = VALUES(lessons_total);
-
+  ('math', 'Math & Geometry', 3);
 
 INSERT INTO prerequisites (prerequisite_slug, topic_slug) VALUES
   ('arrays', 'two-pointer'),
@@ -80,9 +57,7 @@ INSERT INTO prerequisites (prerequisite_slug, topic_slug) VALUES
   ('graphs', '2d-dp'),
   ('1d-dp', '2d-dp'),
   ('1d-dp', 'bit-manipulation'),
-  ('bit-manipulation', 'math')
-ON DUPLICATE KEY UPDATE
-  prerequisite_slug = VALUES(prerequisite_slug);
+  ('bit-manipulation', 'math');
 
 -- ---------------------------------------------------------------------------
 -- Array Basics exercises: Best Time to Buy and Sell Stock, Product of Array
