@@ -40,6 +40,9 @@ jobs:
 
       - name: Run backend API tests
         run: npm test
+        env:
+          NODE_ENV: test
+          RUN_GEMINI_TESTS: "false"
 
   dispatcher-tests:
     name: Dispatcher Tests (Node ${{ matrix.node-version }})

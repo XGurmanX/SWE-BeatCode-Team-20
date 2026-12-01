@@ -1,7 +1,7 @@
 
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, inject } from 'vitest';
 
-const serverUrl = process.env.API_URL || "http://localhost:5173/api";
+const serverUrl = inject('apiUrl');
 
 const headers = {
     "Content-Type": "application/json",
