@@ -25,10 +25,10 @@ interface CodeExecutionSchema {
 }
 
 /**
- * Checks whether a value is an object that fits the shape of ApiRunSchema.
+ * Checks whether a value is an object that fits the shape of CodeExecutionSchema.
  *
  * @param data - The object to check.
- * @returns Whether the value conforms to ApiRunSchema.
+ * @returns Whether the value conforms to CodeExecutionSchema.
  */
 function isCodeExecutionSchema(data: unknown): data is CodeExecutionSchema {
     if (typeof data !== "object" || data === null) {
@@ -102,9 +102,7 @@ class ApiServer {
                     }
                     break;
                 case "GET":
-                    if (req.url === "/testCases") {
-                        await this.getTestCases(req, res);
-                    } else if (req.url === "/health") {
+                    if (req.url === "/health") {
                         res.writeHead(200).end();
                     }
                     break;
@@ -140,15 +138,21 @@ class ApiServer {
     private static async readPayload(req: http.IncomingMessage, maxLength: number): Promise<string> {
         const chunks: Buffer[] = [];
         let length = 0;
+        let exceedsMaxLength = false;
 
         for await (const chunk of req) {
             length += chunk.length;
 
             if (length > maxLength) {
-                throw new Error("Request body exceeds maximum length");
+                exceedsMaxLength = true;
+                continue;
             }
 
             chunks.push(chunk);
+        }
+
+        if (exceedsMaxLength) {
+            throw new Error("Request body exceeds maximum length");
         }
 
         return Buffer.concat(chunks).toString("utf8");
@@ -182,7 +186,6 @@ class ApiServer {
                     res.writeHead(500).end();
                 }
                 console.error("Error reading request body", e);
-                return;
             });
         if (payload === undefined) {
             return;
@@ -216,6 +219,13 @@ class ApiServer {
         if (data === undefined) {
             return;
         }
+
+        const questionTestCases = getTestCases(testCases, data.unitId, data.lessonId, data.questionId)
+        if (questionTestCases === undefined) {
+            res.writeHead(404).end();
+            return;
+        }
+
         await this.runner.exec(data, isSubmission).then(result => {
             res.writeHead(200, { "Content-Type": "application/json" }).write(JSON.stringify(result));
             res.end();
@@ -226,7 +236,7 @@ class ApiServer {
     }
 
     /**
-     * Handles requests for GET /testCases.
+     * Handles requests for PUT /testCases.
      *
      * Responds with the test cases for the provided questionId.
      *
