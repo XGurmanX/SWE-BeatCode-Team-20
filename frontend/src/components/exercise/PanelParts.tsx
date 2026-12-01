@@ -1,6 +1,6 @@
 // Small building blocks shared by the console tabs.
 import type { ButtonHTMLAttributes, ReactNode } from "react";
-import type { TestCase } from "../../hooks/useTestCases";
+import type { TestCase } from "../../types/borrowed/data/testCaseType";
 
 
 interface CaseTabsProps {

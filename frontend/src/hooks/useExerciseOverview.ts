@@ -1,27 +1,7 @@
 import { useEffect, useState } from "react";
 import { useBackend } from "./useBackend";
-
-export type ExerciseOverviewResponse = {
-    problem: ExerciseOverview //Yeah Gurman and I used different names but whatever
-}
-
-export type ExerciseOverview = {
-    number: number,
-    title: string,
-    difficulty: Difficulty,
-    tags: string[],
-    description: string,
-    examples: ExerciseSample[],
-    constraints: string[]
-}
-
-export type Difficulty = "Easy" | "Medium" | "Hard"
-
-export type ExerciseSample = {
-    input: string,
-    output: string,
-    explanation?: string
-}
+import type { ExerciseOverview } from "../types/borrowed/data/exerciseOverviewTypes";
+import type { ExerciseOverviewResponse } from "../types/hooks/useExerciseOverviewTypes";
 
 
 export default function useExerciseOverview(unitId: string, lessonId: string, exerciseId: string) {

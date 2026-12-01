@@ -1,19 +1,6 @@
-import { useCallback, useRef, type Dispatch, type SetStateAction } from "react";
-import type { SandboxRunnerExecResult } from "../../../dispatcher/src/sandboxTypes";
+import { useCallback, useRef } from "react";
 import useDispatcherSubmit from "./useDispatcherSubmit";
-import type { ProblemPageExecuteState } from "../pages/lesson/Problem";
-import type { ResultsTab } from "../testData/exerciseTypes";
-
-
-type UseSubmitButtonOptions = {
-  unitId: string;
-  lessonId: string;
-  problemId: string;
-  setRunState: Dispatch<SetStateAction<ProblemPageExecuteState>>;
-  onResult: (data: SandboxRunnerExecResult) => void;
-  setActiveTab: Dispatch<SetStateAction<ResultsTab>>;
-  runTab: ResultsTab;
-};
+import type { UseSubmitButtonOptions } from "../types/hooks/useSubmitButtonTypes";
 
 
 export function useSubmitButton({
@@ -31,7 +18,7 @@ export function useSubmitButton({
   const handleSubmit = useCallback(
     async (code: string, language: string) => {
       const runId = ++latestRun.current;
-      setRunState("running");
+      setRunState("submitting");
       setActiveTab(runTab);
 
       try {

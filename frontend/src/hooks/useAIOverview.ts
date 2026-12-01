@@ -1,5 +1,6 @@
 import { useCallback } from "react";
 import { useBackend } from "./useBackend";
+import type { AIOverview } from "../types/borrowed/data/aiOverviewTypes";
 
 interface UseAiOverviewProps {
     "unitId": string,
@@ -11,14 +12,6 @@ interface UseAiOverviewProps {
 interface RunAIOverviewProps {
     "language": string,
     "code": string
-}
-
-
-export type AIOverview = {
-    "timeEfficiency": string,
-    "spaceEfficiency": string,
-    "review": string,
-    "hint": string
 }
 
 

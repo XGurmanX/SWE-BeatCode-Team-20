@@ -1,9 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { RichText } from "./InlineText";
 import { EmptyState, Spinner } from "./PanelParts";
-// import type { AIOverview, Complexity } from "../../testData/exerciseTypes";
-import type { AIOverview } from "../../hooks/useAIOverview";
-import type { ProblemPageReviewState } from "../../pages/lesson/Problem";
+import type { AIOverview } from "../../types/borrowed/data/aiOverviewTypes";
+import type { ProblemPageReviewState } from "../../types/pages/problemPageTypes";
 
 interface AIOverviewTabProps {
   aiOverviewData: AIOverview | null | undefined,

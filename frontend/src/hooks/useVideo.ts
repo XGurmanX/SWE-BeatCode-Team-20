@@ -1,10 +1,7 @@
 import { useEffect, useState } from "react";
 import { useBackend } from "./useBackend";
+import type { Video } from "../types/borrowed/data/videoType";
 
-export type Video = {
-    id: string,
-    title: string
-}
 
 export default function useVideo(unitId: string | null, lessonId: string | null) {
     const [status, setStatus] = useState<"Running" | "Finished" | "Error">("Running");

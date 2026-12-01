@@ -1,19 +1,6 @@
-import { useCallback, useRef, type Dispatch, type SetStateAction } from "react";
-import type { SandboxRunnerExecResult } from "../../../dispatcher/src/sandboxTypes";
 import useDispatcherRun from "./useDispatcherRun";
-import type { ProblemPageExecuteState } from "../pages/lesson/Problem";
-import type { ResultsTab } from "../testData/exerciseTypes";
-
-
-type UseRunButtonOptions = {
-  unitId: string;
-  lessonId: string;
-  problemId: string;
-  setRunState: Dispatch<SetStateAction<ProblemPageExecuteState>>;
-  onResult: (data: SandboxRunnerExecResult) => void;
-  setActiveTab: Dispatch<SetStateAction<ResultsTab>>;
-  runTab: ResultsTab;
-};
+import { useRef, useCallback } from "react";
+import type { UseRunButtonOptions } from "../types/hooks/useRunButtonTypes";
 
 
 export function useRunButton({

@@ -10,8 +10,8 @@ import RunFailure from "./outputtab/RunFailure";
 import RequestFailed from "./outputtab/RequestFailed";
 import CrashedTestCase from "./outputtab/CrashedTestCase";
 import TotalTestCasesPassed from "./outputtab/TotalTestCasesPassed";
-import type { SandboxRunnerExecResult } from "../../../../dispatcher/src/sandboxTypes";
-import type { ProblemPageExecuteState } from "../../pages/lesson/Problem";
+import type { SandboxRunnerExecResult } from "../../types/borrowed/sandboxTypes";
+import type { ProblemPageExecuteState } from "../../types/pages/problemPageTypes";
 
 
 interface OutputTabProps {
