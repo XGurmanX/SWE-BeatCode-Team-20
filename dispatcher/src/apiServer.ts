@@ -108,6 +108,7 @@ class ApiServer {
                     break;
             }
             if (!res.writableEnded) {
+                console.error(`${req.url} received request to unknown route`);
                 res.writeHead(404).end();
             }
         });
@@ -173,6 +174,7 @@ class ApiServer {
         typeGuard: (data: unknown) => data is T
     ): Promise<T | undefined> {
         if (!ApiServer.isMediaType(req, "application/json")) {
+            console.error(`${req.url} JSON endpoint received request that didn't have "application/json" header`);
             res.writeHead(415).end();
             return;
         }
@@ -181,8 +183,10 @@ class ApiServer {
             .catch(e => {
                 if (e instanceof Error &&
                     e.message === "Request body exceeds maximum length") {
+                    console.error(`${req.url} received oversized body`);
                     res.writeHead(413).end();
                 } else {
+                    console.error(`${req.url} internal server error reading request body`);
                     res.writeHead(500).end();
                 }
                 console.error("Error reading request body", e);
@@ -222,6 +226,7 @@ class ApiServer {
 
         const questionTestCases = getTestCases(testCases, data.unitId, data.lessonId, data.questionId)
         if (questionTestCases === undefined) {
+            console.error(`${req.url} received request for unknown question`);
             res.writeHead(404).end();
             return;
         }
@@ -251,6 +256,7 @@ class ApiServer {
 
         const questionTestCases = getTestCases(testCases, data.unitId, data.lessonId, data.questionId)
         if (questionTestCases === undefined) {
+            console.error(`${req.url} received request for unknown question`);
             res.writeHead(404).end();
             return;
         }
