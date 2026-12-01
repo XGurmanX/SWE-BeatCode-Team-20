@@ -84,7 +84,6 @@ INSERT INTO prerequisites (prerequisite_slug, topic_slug) VALUES
 ON DUPLICATE KEY UPDATE
   prerequisite_slug = VALUES(prerequisite_slug);
 
-
 -- Two Sum exercise.
 -- Find the parent lesson using unit and lesson slugs.
 
@@ -108,7 +107,12 @@ SELECT
   '["Array", "Hash Table"]',
   'Given an array of integers `nums` and an integer `target`, return the indices of the two numbers that add up to `target`.
 
-Each input has exactly one solution, and you can''t use the same element twice.
+SET @array_basics_lesson_id = (
+  SELECT l.lesson_id
+  FROM lessons l
+  JOIN units u ON u.unit_id = l.unit_id
+  WHERE u.slug = 'arrays' AND l.slug = 'array-basics'
+);
 
 The answer can be returned in any order.',
   '[{"input": "nums = [2,7,11,15], target = 9", "output": "[0,1]", "explanation": "nums[0] + nums[1] = 2 + 7 = 9, so we return [0, 1]."}, {"input": "nums = [3,2,4], target = 6", "output": "[1,2]"}]',
