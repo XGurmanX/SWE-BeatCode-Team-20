@@ -1,106 +1,51 @@
-import Editor, { type BeforeMount, type EditorProps } from "@monaco-editor/react";
 import { useState } from "react";
 import ConsolePanel from "../../components/exercise/ConsolePanel";
 import ProblemExplanation from "../../components/exercise/ProblemExplanation";
-import { mockAIOverview, mockResults, mockTestCases } from "../../testData/exerciseData";
-import type { AIOverview, ResultsTab, TestResult } from "../../testData/exerciseTypes";
+import type { ResultsTab } from "../../types/components/exercise/consolePanelTypes";
 import { useVerticalSplit } from "../../components/exercise/useVerticalSplit";
+import type { SandboxRunnerExecResult } from "../../types/borrowed/sandboxTypes";
 import useExerciseOverview from "../../hooks/useExerciseOverview";
 import { useParams } from "react-router"
 import { Spinner } from "../../components/exercise/PanelParts";
-
-// Monaco theme. Colours live as CSS variables in index.css (:root, --editor-*).
-const EDITOR_THEME = "beatcode-dark";
-
-// Monaco colour key -> CSS variable that holds its hex value.
-const EDITOR_COLOR_VARS: Record<string, string> = {
-  "editor.background": "--editor-bg",
-  "editor.foreground": "--editor-fg",
-  "editor.lineHighlightBackground": "--editor-line-highlight",
-  "editor.lineHighlightBorder": "--editor-line-highlight-border",
-  "editorLineNumber.foreground": "--editor-line-number",
-  "editorLineNumber.activeForeground": "--editor-line-number-active",
-  "editorCursor.foreground": "--editor-cursor",
-  "editor.selectionBackground": "--editor-selection",
-  "editor.inactiveSelectionBackground": "--editor-selection-inactive",
-  "editorIndentGuide.background1": "--editor-indent-guide",
-  "editorIndentGuide.activeBackground1": "--editor-indent-guide-active",
-  "editorWidget.background": "--editor-widget-bg",
-  "editorWidget.border": "--editor-widget-border",
-  "editorSuggestWidget.selectedBackground": "--editor-suggest-selected",
-  "scrollbarSlider.background": "--editor-scrollbar",
-  "scrollbarSlider.hoverBackground": "--editor-scrollbar-hover",
-  "scrollbarSlider.activeBackground": "--editor-scrollbar-active",
-};
-
-const defineTheme: BeforeMount = (monaco) => {
-  const styles = getComputedStyle(document.documentElement);
-  const colors: Record<string, string> = {};
-  for (const [key, cssVar] of Object.entries(EDITOR_COLOR_VARS)) {
-    const value = styles.getPropertyValue(cssVar).trim();
-    if (value) colors[key] = value; // missing vars fall back to vs-dark
-  }
-
-  monaco.editor.defineTheme(EDITOR_THEME, {
-    base: "vs-dark",
-    inherit: true,
-    rules: [],
-    colors,
-  });
-};
-
-const EDITOR_OPTIONS: EditorProps["options"] = {
-  fontSize: 14,
-  fontFamily: "'JetBrains Mono', 'Fira Code', Consolas, monospace",
-  fontLigatures: true,
-  lineHeight: 22,
-  tabSize: 2,
-  minimap: { enabled: false },
-  scrollBeyondLastLine: false,
-  padding: { top: 12, bottom: 12 },
-  lineNumbersMinChars: 3,
-  renderLineHighlight: "line",
-  smoothScrolling: true,
-  cursorBlinking: "smooth",
-  cursorSmoothCaretAnimation: "on",
-  bracketPairColorization: { enabled: true },
-  guides: { indentation: true, bracketPairs: false },
-  overviewRulerLanes: 0,
-  overviewRulerBorder: false,
-  hideCursorInOverviewRuler: true,
-  scrollbar: { verticalScrollbarSize: 8, horizontalScrollbarSize: 8, useShadows: false },
-  fixedOverflowWidgets: true,
-  automaticLayout: true, // re-measure when the flex layout resizes
-};
+import { useRunButton } from "../../hooks/useRunButton";
+import type { AIOverview } from "../../types/borrowed/data/aiOverviewTypes";
+import useAIOverviewButton from "../../hooks/useAIOverviewButton";
+import { useSubmitButton } from "../../hooks/useSubmitButton";
+import type { ProblemPageExecuteState, ProblemPageReviewState } from "../../types/pages/problemPageTypes";
+import CodeEditor from "../../components/exercise/codeEditor/CodeEditor";
 
 
-function Problem() {
+export default function Problem() {
   const starterCode = "";
   const [code, setCode] = useState(starterCode);
   const { unitId = "", lessonId = "", problemId = "" } = useParams();
   const { exerciseOverview, status: exerciseStatus } = useExerciseOverview(unitId, lessonId, problemId);
-  const [results, setResults] = useState<TestResult[] | null>(null);
-  const [isRunning, setIsRunning] = useState(false);
-  const [aiOverview, setAiOverview] = useState<AIOverview>({ status: "idle" });
+  const [dispatcherData, setDispatcherData] = useState<SandboxRunnerExecResult | null>(null);
+  const [executeState, setExecuteState] = useState<ProblemPageExecuteState>("idle");
+  const [reviewState, setReviewState] = useState<ProblemPageReviewState>("noCode");
+  const [aiOverview, setAIOverview] = useState<AIOverview|null>(null);
   const [activeTab, setActiveTab] = useState<ResultsTab>("testcases");
+  const [language, setLanguage] = useState<string>("javascript")
   const { setContainer, topStyle, bottomStyle, handleProps } = useVerticalSplit({ initial: 2 / 3, min: 0.25, max: 0.85 });
-  console.log(exerciseOverview)
-
-  // TODO: replace with the real run endpoint (POST `code`, get back TestResult[]).
-  const handleRun = () => {
-    setIsRunning(true);
-    setActiveTab("output");
-    setTimeout(() => {
-      setResults(mockResults);
-      setIsRunning(false);
-    }, 800);
-  };
-
-  // TODO: replace with the real AI overview endpoint.
-  const handleRequestAIOverview = () => {
-    setAiOverview({ status: "loading" });
-    setTimeout(() => setAiOverview(mockAIOverview), 1200);
-  };
+  const { handleRun } = useRunButton({
+    unitId: unitId,
+    lessonId: lessonId,
+    problemId: problemId,
+    setRunState: setExecuteState,
+    onResult: setDispatcherData,
+    setActiveTab,
+    runTab: "output",
+  });
+  const { handleSubmit } = useSubmitButton({
+    unitId: unitId,
+    lessonId: lessonId,
+    problemId: problemId,
+    setRunState: setExecuteState,
+    onResult: setDispatcherData,
+    setActiveTab,
+    runTab: "output",
+  });
+  const {handleAIOverview} = useAIOverviewButton({unitId, lessonId, problemId, setRunState: setReviewState, onResult: setAIOverview, setActiveTab, runTab: "ai"})
 
   return (
     <div className="flex h-full gap-2 p-2">
@@ -117,46 +62,18 @@ function Problem() {
 
       <div ref={setContainer} className="flex w-2/3 min-w-0 flex-col">
         {/* Editor: top pane (starts at 2/3, draggable) */}
-        <section style={topStyle} className="flex min-h-0 flex-col overflow-hidden rounded-lg border border-border bg-surface">
-          <div className="flex h-10 shrink-0 items-center justify-between border-b border-border px-4">
-            <div className="flex items-center gap-3">
-              <span className="text-sm font-medium text-muted">Code</span>
-              <span className="rounded border border-border bg-bg px-2 py-0.5 font-mono text-xs text-muted">
-                JavaScript
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setCode(starterCode)}
-                className="rounded-md px-3 py-1.5 text-sm text-muted transition-colors hover:bg-border/50 hover:text-text"
-              >
-                Reset
-              </button>
-              <button
-                type="button"
-                onClick={handleRun}
-                disabled={isRunning}
-                className="rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {isRunning ? "Running…" : "Run"}
-              </button>
-            </div>
-          </div>
-
-          <div className="min-h-0 flex-1">
-            <Editor
-              height="100%"
-              defaultLanguage="javascript"
-              value={code}
-              onChange={(value) => setCode(value ?? "")}
-              theme={EDITOR_THEME}
-              beforeMount={defineTheme}
-              options={EDITOR_OPTIONS}
-              loading={<div className="text-sm text-muted">Loading editor…</div>}
-            />
-          </div>
-        </section>
+        <CodeEditor 
+        topStyle={topStyle}
+        code={code}
+        setCode={setCode}
+        language={language}
+        setLanguage={setLanguage}
+        executeState={executeState}
+        reviewState={reviewState}
+        handleRun={handleRun}
+        handleSubmit={handleSubmit}
+        handleAIOverview={handleAIOverview}
+        />
 
         {/* Drag handle. Double-click to reset. */}
         <div
@@ -169,11 +86,10 @@ function Problem() {
         {/* Console: bottom pane */}
         <section style={bottomStyle} className="min-h-0">
           <ConsolePanel
-            testCases={mockTestCases}
-            results={results}
-            isRunning={isRunning}
+            dispatcherData={dispatcherData}
+            executeState={executeState}
+            reviewState={reviewState}
             aiOverview={aiOverview}
-            onRequestAIOverview={handleRequestAIOverview}
             activeTab={activeTab}
             onTabChange={setActiveTab}
           />
@@ -182,5 +98,3 @@ function Problem() {
     </div>
   );
 }
-
-export default Problem;

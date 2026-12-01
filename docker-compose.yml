@@ -97,5 +97,4 @@ services:
       - "80"
 
 volumes:
-  dispatcher_data:
   mysql_data:

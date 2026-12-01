@@ -4,11 +4,11 @@ import { useCallback } from "react";
 const BASE_URL: string = import.meta.env.VITE_API_BASE_URL ?? "";
 const TIMEOUT_MS = 100_000;
 
-export function useApi() {
+export function useBackend() {
   const { getAccessTokenSilently, user } = useAuth0();
   const userId = user?.sub;
 
-  const apiFetch = useCallback(
+  const backendFetch = useCallback(
     async <T = unknown>(
       path: string,
       method: string = "GET",
@@ -16,11 +16,11 @@ export function useApi() {
       headers: Record<string, string> = {}
     ): Promise<T> => {
       if (!userId) throw new Error("Not logged in");
-      const token = await getAccessTokenSilently();
+      const token = await getAccessTokenSilently({ cacheMode: "off" });
 
       let res: Response;
       try {
-        res = await fetch(`${BASE_URL}/api${path}`, {
+        res = await fetch(`${BASE_URL}${path}`, {
           method,
           headers: {
             ...(body ? { "Content-Type": "application/json" } : {}),
@@ -45,5 +45,5 @@ export function useApi() {
     [getAccessTokenSilently, userId]
   );
 
-  return { apiFetch };
+  return { backendFetch };
 }

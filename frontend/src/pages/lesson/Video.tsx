@@ -1,7 +1,6 @@
 import { useParams } from "react-router";
 import LiteYouTubeEmbed from "react-lite-youtube-embed";
 import "react-lite-youtube-embed/dist/LiteYouTubeEmbed.css";
-// import { getLessonVideo } from "../../testData/lessonVideoIds";
 import useVideo from "../../hooks/useVideo";
 import { Spinner } from "../../components/exercise/PanelParts";
 

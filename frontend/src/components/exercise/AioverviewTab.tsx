@@ -1,20 +1,19 @@
 import { useState, type ReactNode } from "react";
-import InlineText, { RichText } from "./InlineText";
-import { EmptyState, PrimaryButton, Spinner } from "./PanelParts";
-import type { AIOverview, Complexity } from "../../testData/exerciseTypes";
+import { RichText } from "./InlineText";
+import { EmptyState, Spinner } from "./PanelParts";
+import type { AIOverview } from "../../types/borrowed/data/aiOverviewTypes";
+import type { ProblemPageReviewState } from "../../types/pages/problemPageTypes";
 
 interface AIOverviewTabProps {
-  overview?: AIOverview | null;
-  /** Called by the "Generate" / "Try again" buttons. Omit to hide them. */
-  onRequest?: () => void;
+  aiOverviewData: AIOverview | null | undefined,
+  state: ProblemPageReviewState
 }
 
 /** AI feedback: complexity, review, and a hidden-by-default hint. */
-export default function AIOverviewTab({ overview, onRequest }: AIOverviewTabProps) {
+export default function AIOverviewTab({ aiOverviewData, state }: AIOverviewTabProps) {
   const [hintOpen, setHintOpen] = useState(false);
-  const status = overview?.status ?? "idle";
 
-  if (status === "loading") {
+  if (state === "reviewing") {
     return (
       <EmptyState>
         <span className="flex items-center gap-2">
@@ -24,31 +23,37 @@ export default function AIOverviewTab({ overview, onRequest }: AIOverviewTabProp
     );
   }
 
-  if (status === "error") {
+  if (state === "requestError") {
     return (
       <EmptyState>
-        <p className="text-red-400">{overview?.error ?? "Couldn't generate an overview."}</p>
-        {onRequest && <PrimaryButton onClick={onRequest}>Try again</PrimaryButton>}
+        <p className="text-red-400">Couldn't generate an overview.</p>
       </EmptyState>
     );
   }
 
-  if (status === "idle" || !overview) {
+  if (state === "idle" || !aiOverviewData) {
     return (
       <EmptyState>
         <p>Get a review of your code, a hint, and its time and space complexity.</p>
-        {onRequest && <PrimaryButton onClick={onRequest}>Generate AI overview</PrimaryButton>}
       </EmptyState>
     );
   }
 
-  const { review, hint, timeComplexity, spaceComplexity } = overview;
+  if (state === "noCode") {
+    return (
+      <EmptyState>
+        <p>You cannot review a blank code submission</p>
+      </EmptyState>
+    )
+  }
+
+  const { review, hint, timeEfficiency, spaceEfficiency } = aiOverviewData;
 
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-2 gap-3">
-        <ComplexityCard label="Time" data={timeComplexity} />
-        <ComplexityCard label="Space" data={spaceComplexity} />
+        <ComplexityCard label="Time" data={timeEfficiency} />
+        <ComplexityCard label="Space" data={spaceEfficiency} />
       </div>
 
       {review && (
@@ -85,19 +90,11 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function ComplexityCard({ label, data }: { label: string; data?: Complexity }) {
-  const value = typeof data === "string" ? data : data?.value;
-  const explanation = typeof data === "string" ? undefined : data?.explanation;
-
+function ComplexityCard({ label, data }: { label: string; data: string }) {
   return (
     <div className="rounded-md border border-border bg-bg px-4 py-3">
       <div className="text-xs font-medium uppercase tracking-wide text-muted">{label} complexity</div>
-      <div className="mt-1 font-mono text-lg text-primary">{value ?? "—"}</div>
-      {explanation && (
-        <p className="mt-1 text-xs leading-relaxed text-muted">
-          <InlineText text={explanation} />
-        </p>
-      )}
+      <div className="mt-1 font-mono text-lg text-primary">{data ?? "—"}</div>
     </div>
   );
 }
