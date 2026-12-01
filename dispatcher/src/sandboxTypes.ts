@@ -25,7 +25,7 @@ interface TestCaseResultNoError {
     testName: string;
     input: CommandArgs;
     actual: ContainerExecResult & {
-        interpretedStdout: string | number;
+        interpretedStdout: any;
     },
     expected: ContainerExecResult,
 }
