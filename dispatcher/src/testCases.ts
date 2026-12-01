@@ -1,12 +1,8 @@
 import { CommandArgs, LessonId, QuestionId, UnitId } from "./sandboxTypes";
 
-// const TEST_CASE_FLOAT_ACCURACY = 10 ** 5;
 const IS_SECRET_DEFAULT = false;
 const IS_SUBMISSION_DEFAULT = true;
 
-// const floatTestCaseInterpreter = (stdout: string) => {
-//     return Math.round(parseFloat(stdout.trim()) * TEST_CASE_FLOAT_ACCURACY) / TEST_CASE_FLOAT_ACCURACY;;
-// };
 
 const jsonInterpreter = (stdout: string) => {
     return JSON.parse(stdout);
