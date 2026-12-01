@@ -1,11 +1,15 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router";
-// Paths assume this file sits next to Navbar.tsx (components/navbar/)
 import Logo from "../Logo";
 import NavbarButton from "./NavbarButton";
-import { pages } from "./Navbar";
 
-// ---- Small inline icons (swap for an icon library if you add one) ----
+const pages = [
+    { label: "Home", path:"/home"},
+    { label: "Explore", path: "/explore"},
+    { label: "Problems", path: "/problems"},
+    { label: "Account", path: "/account"}
+]
+
 const iconProps = {
   width: 16,
   height: 16,
@@ -17,11 +21,15 @@ const iconProps = {
   strokeLinejoin: "round" as const,
   "aria-hidden": true,
 };
+
+
 const ListIcon = () => (
   <svg {...iconProps}>
     <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
   </svg>
 );
+
+
 const TimerIcon = () => (
   <svg {...iconProps}>
     <circle cx="12" cy="13" r="8" />
@@ -47,26 +55,24 @@ const formatTime = (s: number) => {
 };
 
 export default function LessonNavbar() {
-  // Everything about "where am I" comes from the URL
   const { unitId = "", lessonId = "" } = useParams();
   const { pathname } = useLocation();
 
-  // Timer keeps running across step pages because the layout stays mounted.
   const [seconds, setSeconds] = useState(0);
   const [running, setRunning] = useState(true);
+
+
   useEffect(() => {
     if (!running) return;
     const id = setInterval(() => setSeconds((s) => s + 1), 1000);
     return () => clearInterval(id);
   }, [running]);
 
-  // Which step are we on? Match the URL against each step's path.
   const lessonBase = `/unit/${unitId}/lesson/${lessonId}`;
   const stepIndex = steps.findIndex((s) => pathname === `${lessonBase}/${s.path}`);
   const prevStep = stepIndex > 0 ? steps[stepIndex - 1] : undefined;
   const nextStep = stepIndex >= 0 && stepIndex < steps.length - 1 ? steps[stepIndex + 1] : undefined;
 
-  // The first step goes back to Explore.
   const back = prevStep
     ? { label: `Back: ${prevStep.label}`, to: `${lessonBase}/${prevStep.path}` }
     : { label: "Back: Explore", to: `/explore?unit=${unitId}` };

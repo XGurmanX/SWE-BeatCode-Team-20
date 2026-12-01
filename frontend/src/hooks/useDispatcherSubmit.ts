@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import type { SandboxRunnerExecResult } from "../../../dispatcher/src/sandboxTypes";
+import type { SandboxRunnerExecResult } from "../types/borrowed/sandboxTypes";
 import { useBackend } from "./useBackend";
 
 export const languageMap = new Map<string, string>([

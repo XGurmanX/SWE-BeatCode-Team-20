@@ -1,9 +1,11 @@
 import { useMemo, useRef } from 'react'
 import { Background, BackgroundVariant, Controls, ReactFlow, type Edge } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
-import { UnitNode, type UnitNodeType } from './UnitNode'
+import { UnitNode } from './UnitNode'
 import { layoutNodes, NODE_WIDTH } from '../layout'
-import type { Unit, Prerequisite } from '../../testData/reactFlowNodes'
+import type { Unit } from '../../types/borrowed/data/unitType'
+import type { Prerequisite } from '../../types/borrowed/data/prerequisiteType'
+import type { UnitNodeType } from '../../types/components/explore/unitNodeTypes'
 
 const nodeTypes = { unit: UnitNode }
 

@@ -1,7 +1,7 @@
 import { useCallback, useRef, type Dispatch, type SetStateAction } from "react";
-import type { ProblemPageReviewState } from "../pages/lesson/Problem";
-import type { ResultsTab } from "../testData/exerciseTypes";
-import type { AIOverview } from "./useAIOverview";
+import type { ProblemPageReviewState } from "../types/pages/problemPageTypes";
+import type { ResultsTab } from "../types/components/exercise/consolePanelTypes";
+import type { AIOverview } from "../types/borrowed/data/aiOverviewTypes";
 import useAIOverview from "./useAIOverview";
 
 interface UseAiOverviewButtonProps {
