@@ -5,10 +5,11 @@
   "type": "module",
   "main": "src/index.js",
   "scripts": {
-    "migrate": "node database/migrate.js",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "start": "node src/index.js"
+      "test": "vitest run",
+      "test:api": "vitest run tests/API.test.ts",
+      "test:features": "vitest run tests/Feature.test.ts",
+      "test:watch": "vitest",
+      "start": "node src/index.js"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",
